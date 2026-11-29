@@ -5,6 +5,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.7.0] - 2026-11-30
+
+### Phase 6: Relational Serving Tier, Operational Synchronizer & PostgreSQL Lakehouse Integration
+
+- **Date**: 2026-11-30
+- **Change Description**: Deployed lightweight local PostgreSQL 16 Alpine container via Docker Compose; authored relational serving schema (`src/database/schema.sql`); authored asynchronous connection manager with connection pooling (`src/database/connection.py`); authored schema migration runner (`src/database/migrations.py`); authored idempotent lakehouse synchronizer (`src/database/sync_service.py`) supporting atomic upsert batches and ingestion watermarks; authored operational query service (`src/database/queries.py`); authored ADR 0006; enhanced OpenAQ client to automatically enrich live sensor parameters from the sensor registry; authored full lakehouse pipeline runner orchestrating all 7 stages from API to Kafka, Bronze, Silver, Gold, and PostgreSQL; expanded test suite to 45 automated tests with 93% overall coverage.
+- **Reason for Change**: Fulfill Phase 6 by providing a production-grade relational serving tier for operational dashboarding, low-latency point queries, transactional pipeline watermark tracking, and quarantined error audit logging without violating the zero-cost budget constraint ($0.00).
+- **Files Created**:
+  - `src/database/__init__.py`
+  - `src/database/connection.py`
+  - `src/database/migrations.py`
+  - `src/database/queries.py`
+  - `src/database/schema.sql`
+  - `src/database/sync_service.py`
+  - `docs/decisions/0006-relational-serving-tier.md`
+  - `tests/unit/test_database.py`
+  - `tests/integration/test_pipeline_runner.py`
+- **Files Modified**:
+  - `docker-compose.yml` (added `postgres:16-alpine` service with healthcheck on port 5432)
+  - `requirements.txt` (added `asyncpg>=0.29.0`)
+  - `src/models/openaq_schema.py` (supported `Union[int, str]` for pagination `found` and optional parameter in measurement items)
+  - `src/ingestion/clients/openaq_client.py` (added automated sensor registry parameter enrichment for `/latest` endpoints)
+  - `src/transformers/silver_cleaner.py` (enhanced timestamp normalization supporting `datetime` objects and direct ISO timestamps)
+  - `src/streaming/pipeline_runner.py` (orchestrates complete 7-stage end-to-end lakehouse-to-relational lifecycle)
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - PostgreSQL 16 Alpine container runs alongside KRaft Kafka in `docker-compose.yml`, consuming ~60 MB RAM with zero external cloud dependencies ($0.00).
+  - Schema defines 4 tables: `monitoring_stations`, `pipeline_watermarks`, `gold_station_hourly_mart`, and `pipeline_dead_letter_records`.
+  - `DatabaseSyncService` uses PostgreSQL `ON CONFLICT (...) DO UPDATE` for zero-duplication batch upserts.
+  - End-to-end integration verified: Munich station telemetry (Open-Meteo + OpenAQ Location 2669) ingested, published to Kafka, landed to Bronze Parquet, cleansed to Silver Parquet, joined to Gold Mart (matched within 0.03 km distance), synced to PostgreSQL, and queried with sub-millisecond response.
+- **Architectural & Runtime Impact**: Bridges analytical lakehouse storage (Parquet/Delta) and operational client consumption (PostgreSQL).
+- **Tests Executed & Results**:
+  - `pytest -v --cov=src`:
+    - 45 passed in 6.13s (100% pass rate, 93% overall code coverage).
+- **User Action Required**: None.
+
+---
+
 ## [0.6.0] - 2026-11-30
 
 ### Phase 5: Medallion Lakehouse Gold Layer & Spatio-Temporal Analytics

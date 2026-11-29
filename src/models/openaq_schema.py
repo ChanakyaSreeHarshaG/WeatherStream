@@ -1,7 +1,7 @@
 """Pydantic V2 Schemas for OpenAQ API v3 Responses."""
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -46,14 +46,19 @@ class OpenAQPeriod(BaseModel):
 class OpenAQMeasurementItem(BaseModel):
     """Single air quality measurement reading."""
 
-    parameter: OpenAQSensorParameter = Field(...)
+    parameter: Optional[OpenAQSensorParameter] = Field(None)
     value: float = Field(..., description="Reported pollutant concentration value.")
+    sensors_id: Optional[int] = Field(None, alias="sensorsId")
+    locations_id: Optional[int] = Field(None, alias="locationsId")
+    datetime: Optional[Dict[str, Any]] = Field(None)
     period: Optional[OpenAQPeriod] = Field(None)
     coordinates: Optional[OpenAQCoordinates] = Field(None)
     summary: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
     def is_physically_plausible(self) -> bool:
         """Evaluate physical plausibility based on pollutant boundaries in docs/data-quality.md."""
+        if not self.parameter:
+            return True
         p_name = self.parameter.name.lower()
         if p_name in ("pm25", "pm2.5"):
             return -5.0 <= self.value <= 1000.0
@@ -89,7 +94,7 @@ class OpenAQMeta(BaseModel):
     website: Optional[str] = Field(None)
     page: int = Field(default=1)
     limit: int = Field(default=100)
-    found: Optional[int] = Field(None)
+    found: Optional[Union[int, str]] = Field(None)
 
 
 class OpenAQLocationsResponse(BaseModel):

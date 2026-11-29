@@ -88,6 +88,19 @@ class OpenAQClient(BaseAPIClient):
         endpoint = f"locations/{location_id}/latest"
         raw_data = await self.get_json(endpoint)
 
+        # In OpenAQ v3, /latest returns sensorsId. Enrich with parameter details from sensor registry if needed
+        results = raw_data.get("results", [])
+        if results and any(not r.get("parameter") for r in results):
+            try:
+                sensors_resp = await self.get_json(f"locations/{location_id}/sensors")
+                sensor_map = {s["id"]: s.get("parameter") for s in sensors_resp.get("results", []) if "id" in s}
+                for r in results:
+                    s_id = r.get("sensorsId")
+                    if s_id in sensor_map and not r.get("parameter"):
+                        r["parameter"] = sensor_map[s_id]
+            except Exception as exc:
+                self.logger.warning(f"Could not enrich sensor parameters for location {location_id}: {exc}")
+
         validated = OpenAQMeasurementsResponse.model_validate(raw_data)
 
         # Extract coordinates from results if not provided

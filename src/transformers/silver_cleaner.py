@@ -195,10 +195,13 @@ class SilverDataCleaner:
             raw_unit = param_obj.get("units", "µg/m³")
             raw_val = float(item.get("value", 0.0))
 
-            # Timestamp extraction from period
+            # Timestamp extraction from period or datetime
             period = item.get("period", {})
             dt_to = period.get("datetimeTo", {}) if period else {}
             ts_str = dt_to.get("utc") if dt_to else None
+            if not ts_str and "datetime" in item:
+                dt_obj = item.get("datetime", {})
+                ts_str = dt_obj.get("utc") if isinstance(dt_obj, dict) else str(dt_obj)
             ts_utc = cls.normalize_timestamp(ts_str or envelope_record.get("ingested_at_utc"))
 
             # Unit Standardization (Gas Law Conversion if ppm/ppb)

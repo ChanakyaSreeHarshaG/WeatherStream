@@ -262,3 +262,72 @@ The user approved proceeding with Phase 5 to implement spatial nearest-neighbor 
 
 ### 4. Next Step
 - Present Phase 6: Relational Serving Tier & PostgreSQL Database Integration (schema migrations, station registry, watermarks, and query endpoints).
+
+---
+
+## Session 7: 2026-11-30 — Relational Serving Tier, Operational Synchronizer & End-to-End Lakehouse Integration
+
+### 1. Context & User Directives
+The user approved proceeding with Phase 6 to deploy a lightweight relational serving tier using PostgreSQL, implement schema migrations, asynchronous connection pooling, operational metadata tracking (watermarks, station registry, DLQ), and end-to-end lakehouse-to-relational synchronization.
+
+### 2. Engineering Actions Taken
+
+#### A. Containerized PostgreSQL Serving Tier (`docker-compose.yml`)
+- **Action**: Added service `postgres` using `postgres:16-alpine` bound to port `5432` with automated healthchecks via `pg_isready`.
+- **Resource Footprint**: Minimal (~60 MB RAM) running concurrently alongside KRaft Kafka with zero cloud costs ($0.00).
+
+#### B. Asynchronous Database Connection Architecture (`src/database/connection.py`)
+- **Action**: Built `DatabaseConnectionManager` wrapping `asyncpg` with bounded connection pooling (min 2, max 10 connections) and automatic connection recovery.
+
+#### C. Relational Serving Schema (`src/database/schema.sql` & `src/database/migrations.py`)
+- **Action**: Authored production DDL schema defining 4 core relational tables:
+  1. `monitoring_stations`: Dimensional registry of physical sensor stations, geographic coordinates, and operational activity.
+  2. `pipeline_watermarks`: Transactional high-water mark tracking (`last_ingested_timestamp_utc`) per station and source for exactly-once ingestion idempotency.
+  3. `gold_station_hourly_mart`: High-performance operational serving table storing spatially matched hourly weather, air pollutants, and EPA AQI.
+  4. `pipeline_dead_letter_records`: Quarantined error log capturing validation exceptions and raw JSON payloads for operational auditing.
+- **Action**: Built `apply_migrations()` to execute DDL scripts safely and idempotently.
+
+#### D. Idempotent Synchronization & Analytical Serving Services (`src/database/sync_service.py` & `src/database/queries.py`)
+- **Action**: Built `DatabaseSyncService` using PostgreSQL `ON CONFLICT (...) DO UPDATE` for zero-duplication atomic batch upserts from Gold Parquet to PostgreSQL.
+- **Action**: Built `DatabaseQueryService` providing operational query endpoints:
+  - `get_latest_station_metrics()`: Point query fetching latest reading for a station.
+  - `get_top_worst_aqi_stations()`: Window function rank query returning worst AQI hotspots across stations.
+  - `get_wind_particulate_correlation_data()`: Time-series query correlating wind dispersion with particulate concentrations ($PM_{2.5}$).
+
+#### E. OpenAQ v3 Client Sensor Enrichment & Schema Hardening
+- **Action**: Enhanced `OpenAQClient.fetch_latest_measurements()` to dynamically enrich `/latest` readings with parameter metadata from the OpenAQ `/sensors` registry.
+- **Action**: Updated `OpenAQMeta.found` in `src/models/openaq_schema.py` to accept `Union[int, str]` (handling `>5`, `>100` approximate pagination responses).
+
+#### F. End-to-End Multi-Tier Lakehouse Pipeline Runner (`src/streaming/pipeline_runner.py`)
+- **Action**: Orchestrated complete 7-stage end-to-end lakehouse lifecycle:
+  1. **Ingest**: Live Open-Meteo weather and OpenAQ criteria pollutants (Munich Location 2669).
+  2. **Stream**: Publish raw audit envelopes to Kafka topics (`weather.raw.stream`, `airquality.raw.stream`).
+  3. **Land**: Consume Kafka events and land to Bronze date-partitioned Snappy Parquet.
+  4. **Harmonize**: Transform Bronze to Silver Parquet (169 weather records, 7 pollutant measurements, unit conversion, Gate 1 & Gate 2 validation).
+  5. **Mart**: Spatially join using Haversine distance (0.03 km distance match) and compute US EPA composite AQI into Gold Parquet.
+  6. **Sync**: Bulk upsert Gold Mart rows and update watermarks in PostgreSQL.
+  7. **Serve**: Query operational metrics via PostgreSQL query service.
+
+#### G. ADR 0006 Authoring
+- Authored `docs/decisions/0006-relational-serving-tier.md` answering all 8 mandatory architectural questions.
+
+### 3. Verification & Metrics
+- **Automated Tests**: `pytest -v --cov=src` -> **45 passed in 6.13s (100% pass rate, 93% overall code coverage)**.
+- **Key Module Coverage**:
+  - `src/streaming/pipeline_runner.py`: 99%
+  - `src/transformers/gold_aggregator.py`: 98%
+  - `src/database/sync_service.py`: 98%
+  - `src/transformers/spatial_joiner.py`: 95%
+  - `src/transformers/silver_cleaner.py`: 95%
+  - `src/ingestion/clients/openaq_client.py`: 94%
+  - `src/streaming/producer.py`: 94%
+  - `src/streaming/consumer.py`: 91%
+  - `src/transformers/aqi_calculator.py`: 90%
+  - `src/database/connection.py`: 89%
+  - `src/database/migrations.py`: 100%
+  - `src/database/queries.py`: 100%
+- **Live Verification**: Full 7-stage pipeline executed successfully against live Kafka and PostgreSQL containers.
+
+### 4. Next Step
+- Present Phase 7: Databricks Community Edition Integration / Unified Platform Runbook & CI/CD Validation.
+

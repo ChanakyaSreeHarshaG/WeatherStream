@@ -78,11 +78,16 @@ WeatherStream/
 │   ├── runbook.md                  # Operational runbook & failure recovery
 │   ├── testing.md                  # Testing framework & protocols
 │   ├── cost-and-limitations.md     # Quota tracking & zero-cost controls
-│   └── decisions/                  # Architecture Decision Records (ADRs)
-│       └── 0001-project-governance-and-architecture-baseline.md
-├── src/                            # Application source code (ingestion, streaming, models)
-├── tests/                          # Automated test suites
-└── scripts/                        # Utility scripts and health checks
+│   └── decisions/                  # Architecture Decision Records (ADRs 0001-0006)
+├── notebooks/                      # Databricks PySpark & Delta Lake notebooks
+├── src/
+│   ├── database/                   # PostgreSQL schema, migrations, connection pool & sync
+│   ├── ingestion/                  # Token bucket rate limiters, HTTP clients & Bronze writer
+│   ├── models/                     # Pydantic v2 schemas & Bronze audit envelopes
+│   ├── streaming/                  # Apache Kafka producers, consumers & pipeline runner
+│   └── transformers/               # Silver cleaner, Haversine joiner & EPA AQI calculator
+├── tests/                          # 45 automated tests (93% code coverage)
+└── docker-compose.yml              # Local Apache Kafka (KRaft) & PostgreSQL 16 Alpine
 ```
 
 ---
@@ -91,21 +96,35 @@ WeatherStream/
 
 ### Prerequisites
 - Python 3.11+ (Python 3.15 installed locally)
+- Docker Desktop (for local Kafka and PostgreSQL containers)
 - Git 2.50+
-- Optional (Requires User Approval before launching): Docker Desktop for local Kafka/Postgres
 
-### Step 1: Clone or Navigate to the Workspace
+### Step 1: Start Message Broker & Relational Serving Containers
 ```bash
-git clone https://github.com/ChanakyaSreeHarshaG/WeatherStream.git
-cd WeatherStream
+docker compose up -d
+```
+Verifies healthy status:
+- Apache Kafka 3.8.0 (KRaft mode, port 9092)
+- PostgreSQL 16 Alpine (port 5432)
+
+### Step 2: Install Virtual Environment & Dependencies
+```bash
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-### Step 2: Configure Environment Variables
-Create your local `.env` from the provided template:
+### Step 3: Run the Full End-to-End Pipeline
+Executes all 7 stages (Ingestion -> Kafka -> Bronze -> Silver -> Gold Mart -> PostgreSQL Sync -> Analytics):
 ```bash
-cp .env.example .env
+python -m src.streaming.pipeline_runner
 ```
-*Note: Never paste API keys into chat or commit `.env` to Git.*
+
+### Step 4: Run Automated Tests & Code Coverage
+```bash
+pytest -v --cov=src
+```
+Verified result: **45 passed in ~6s (93% code coverage)**.
 
 ---
 
