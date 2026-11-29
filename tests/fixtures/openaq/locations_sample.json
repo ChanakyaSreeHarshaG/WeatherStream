@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "name": "openaq-api",
+    "website": "https://api.openaq.org/",
+    "page": 1,
+    "limit": 1,
+    "found": 15000
+  },
+  "results": [
+    {
+      "id": 3,
+      "name": "NMA - Nima",
+      "locality": "Accra",
+      "timezone": "Africa/Accra",
+      "country": {
+        "id": 42,
+        "code": "GH",
+        "name": "Ghana"
+      },
+      "coordinates": {
+        "latitude": 5.5833,
+        "longitude": -0.1833
+      },
+      "sensors": [
+        {
+          "id": 105,
+          "name": "pm25",
+          "parameter": {
+            "id": 2,
+            "name": "pm25",
+            "units": "µg/m³",
+            "displayName": "PM2.5"
+          }
+        }
+      ]
+    }
+  ]
+}

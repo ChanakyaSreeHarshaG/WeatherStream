@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "name": "openaq-api",
+    "page": 1,
+    "limit": 2,
+    "found": 2
+  },
+  "results": [
+    {
+      "parameter": {
+        "id": 2,
+        "name": "pm25",
+        "units": "µg/m³",
+        "displayName": "PM2.5"
+      },
+      "value": 24.6,
+      "period": {
+        "datetimeFrom": {
+          "utc": "2026-11-29T23:00:00Z",
+          "local": "2026-11-29T23:00:00+00:00"
+        },
+        "datetimeTo": {
+          "utc": "2026-11-30T00:00:00Z",
+          "local": "2026-11-30T00:00:00+00:00"
+        }
+      },
+      "coordinates": {
+        "latitude": 5.5833,
+        "longitude": -0.1833
+      },
+      "summary": {
+        "min": 18.2,
+        "max": 31.0,
+        "avg": 24.6
+      }
+    },
+    {
+      "parameter": {
+        "id": 1,
+        "name": "pm10",
+        "units": "µg/m³",
+        "displayName": "PM10"
+      },
+      "value": 48.2,
+      "period": {
+        "datetimeFrom": {
+          "utc": "2026-11-29T23:00:00Z",
+          "local": "2026-11-29T23:00:00+00:00"
+        },
+        "datetimeTo": {
+          "utc": "2026-11-30T00:00:00Z",
+          "local": "2026-11-30T00:00:00+00:00"
+        }
+      },
+      "coordinates": {
+        "latitude": 5.5833,
+        "longitude": -0.1833
+      },
+      "summary": {
+        "min": 35.0,
+        "max": 59.4,
+        "avg": 48.2
+      }
+    }
+  ]
+}
