@@ -1,10 +1,21 @@
 """Integration test for full end-to-end lakehouse pipeline."""
 
+import socket
 import pytest
 from src.streaming.pipeline_runner import run_full_lakehouse_pipeline
 
 
+def is_kafka_running(host: str = "localhost", port: int = 9092) -> bool:
+    """Check if Kafka broker is reachable."""
+    try:
+        with socket.create_connection((host, port), timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+
 @pytest.mark.asyncio
+@pytest.mark.skipif(not is_kafka_running(), reason="Apache Kafka broker is not reachable on localhost:9092")
 async def test_run_full_lakehouse_pipeline_live():
     """Verify full execution across Ingestion, Kafka, Bronze, Silver, Gold, and PostgreSQL."""
     result = await run_full_lakehouse_pipeline(

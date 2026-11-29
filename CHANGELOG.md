@@ -5,6 +5,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.8.0] - 2026-11-30
+
+### Phase 7: GitHub Actions CI/CD Quality Gate, Databricks Community Edition Suite & Streamlit Dashboard
+
+- **Date**: 2026-11-30
+- **Change Description**: Configured automated GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`) with ephemeral PostgreSQL 16 service containers and automated coverage gate (>80%); authored Databricks Gold-to-PostgreSQL JDBC notebook (`03_gold_to_postgresql_serving.py`) and Delta Lake `OPTIMIZE ZORDER BY` operations; authored zero-cost step-by-step Databricks Community Edition operations guide (`docs/databricks-guide.md`); built interactive real-time operational monitoring dashboard (`src/dashboard/app.py` & `src/dashboard/data_loader.py`); authored ADR 0007; authored unit tests for dashboard data loader; expanded test suite to 48 automated tests passing with 86% overall code coverage.
+- **Reason for Change**: Fulfill Phase 7 to guarantee software delivery quality through continuous integration, empower users with an interactive real-time operational monitor, and provide complete enterprise Databricks execution documentation while maintaining a strict $0.00 zero-cost budget.
+- **Files Created**:
+  - `.github/workflows/ci.yml`
+  - `notebooks/databricks/03_gold_to_postgresql_serving.py`
+  - `docs/databricks-guide.md`
+  - `docs/decisions/0007-ci-cd-and-databricks-lakehouse-integration.md`
+  - `src/dashboard/__init__.py`
+  - `src/dashboard/data_loader.py`
+  - `src/dashboard/app.py`
+  - `tests/unit/test_dashboard.py`
+- **Files Modified**:
+  - `requirements.txt` (added `streamlit>=1.35.0`)
+  - `tests/integration/test_pipeline_runner.py` (added socket-based Kafka reachability check for headless CI environments)
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+  - `README.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - CI workflow executes Ruff linter and pytest with `--cov-fail-under=80` against an ephemeral PostgreSQL service container on push and pull requests.
+  - Interactive Streamlit dashboard provides KPI cards (Active Stations, Latest AQI, Dominant Pollutant, Pairing Distance), geospatial station mapping, criteria pollutant breakdowns, wind-particulate dispersion scatter plots, and relational table browsers.
+  - Databricks Community Edition guide enables zero-cost replication of the entire Medallion Lakehouse on a 15.3 GB RAM single-node Spark driver node.
+- **Architectural & Runtime Impact**: Establishes continuous delivery quality control and real-time operational visibility into lakehouse telemetry.
+- **Tests Executed & Results**:
+  - `pytest -v --cov=src`:
+    - 48 passed in 15.02s (100% pass rate, 86% overall code coverage).
+- **User Action Required**: None.
+
+---
+
 ## [0.7.0] - 2026-11-30
 
 ### Phase 6: Relational Serving Tier, Operational Synchronizer & PostgreSQL Lakehouse Integration

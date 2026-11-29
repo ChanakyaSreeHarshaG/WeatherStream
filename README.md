@@ -37,6 +37,7 @@ This project maintains strict synchronous documentation. Every developer and AI 
 | **Data Dictionary** | Detailed schema specifications across Bronze, Silver, Gold | [docs/data-dictionary.md](docs/data-dictionary.md) |
 | **Data Quality** | Quality gates, validation thresholds, and DLQ handling | [docs/data-quality.md](docs/data-quality.md) |
 | **Operational Runbook** | Service startup, health checks, and troubleshooting | [docs/runbook.md](docs/runbook.md) |
+| **Databricks Guide** | Zero-cost setup & PySpark Delta Lake execution on Databricks Community Edition | [docs/databricks-guide.md](docs/databricks-guide.md) |
 | **Testing Strategy** | Unit, contract, integration, and E2E verification suites | [docs/testing.md](docs/testing.md) |
 | **Cost & Limitations** | $0 cost budget, rate limits, and resource footprints | [docs/cost-and-limitations.md](docs/cost-and-limitations.md) |
 | **Decisions (ADRs)** | Architectural Decision Records with sequential numbering | [docs/decisions/](docs/decisions/) |
@@ -81,12 +82,13 @@ WeatherStream/
 │   └── decisions/                  # Architecture Decision Records (ADRs 0001-0006)
 ├── notebooks/                      # Databricks PySpark & Delta Lake notebooks
 ├── src/
+│   ├── dashboard/                  # Streamlit real-time operational monitor & data loader
 │   ├── database/                   # PostgreSQL schema, migrations, connection pool & sync
 │   ├── ingestion/                  # Token bucket rate limiters, HTTP clients & Bronze writer
 │   ├── models/                     # Pydantic v2 schemas & Bronze audit envelopes
 │   ├── streaming/                  # Apache Kafka producers, consumers & pipeline runner
 │   └── transformers/               # Silver cleaner, Haversine joiner & EPA AQI calculator
-├── tests/                          # 45 automated tests (93% code coverage)
+├── tests/                          # 48 automated tests (86% code coverage)
 └── docker-compose.yml              # Local Apache Kafka (KRaft) & PostgreSQL 16 Alpine
 ```
 
@@ -120,11 +122,17 @@ Executes all 7 stages (Ingestion -> Kafka -> Bronze -> Silver -> Gold Mart -> Po
 python -m src.streaming.pipeline_runner
 ```
 
-### Step 4: Run Automated Tests & Code Coverage
+### Step 4: Launch the Real-Time Streamlit Dashboard
+```bash
+streamlit run src/dashboard/app.py
+```
+Opens interactive operational monitoring UI at `http://localhost:8501`.
+
+### Step 5: Run Automated Tests & Code Coverage
 ```bash
 pytest -v --cov=src
 ```
-Verified result: **45 passed in ~6s (93% code coverage)**.
+Verified result: **48 passed in ~15s (86% overall code coverage)**.
 
 ---
 

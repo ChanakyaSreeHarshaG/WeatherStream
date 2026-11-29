@@ -331,3 +331,66 @@ The user approved proceeding with Phase 6 to deploy a lightweight relational ser
 ### 4. Next Step
 - Present Phase 7: Databricks Community Edition Integration / Unified Platform Runbook & CI/CD Validation.
 
+---
+
+## Session 8: 2026-11-30 — GitHub Actions CI/CD Quality Gate, Databricks Suite & Operational Dashboard
+
+### 1. Context & User Directives
+The user approved proceeding with Phase 7 to establish continuous integration with automated test and coverage gating, finalize the Databricks Lakehouse suite with operational PostgreSQL synchronization and Delta storage optimization, author a comprehensive zero-cost Databricks Community Edition setup guide, and deploy an interactive operational monitoring dashboard.
+
+### 2. Engineering Actions Taken
+
+#### A. Automated CI/CD Pipeline (`.github/workflows/ci.yml`)
+- **Action**: Authored GitHub Actions workflow triggered on push and pull requests targeting branch `main`.
+- **Architecture**:
+  - Ephemeral PostgreSQL 16 Alpine service container with automated healthcheck.
+  - Python 3.12 environment with pip caching.
+  - Ruff code linting and style validation.
+  - Pytest test execution with mandatory coverage threshold (`--cov-fail-under=80`).
+  - Automated test coverage artifact publishing.
+
+#### B. Databricks Lakehouse Suite Completion & Storage Optimization (`notebooks/databricks/03_gold_to_postgresql_serving.py`)
+- **Action**: Authored the third production-ready Databricks notebook.
+- **Enterprise Features**:
+  - Apache Spark JDBC connection and batch write to PostgreSQL operational table `gold_station_hourly_mart`.
+  - Delta Lake `OPTIMIZE` command with `ZORDER BY (station_id, observation_hour_utc)` to co-locate multidimensional records and maximize Parquet data skipping performance.
+  - Delta Lake transaction commit log inspection (`DESCRIBE HISTORY`).
+
+#### C. Zero-Cost Databricks Community Edition Setup Guide (`docs/databricks-guide.md`)
+- **Action**: Authored complete step-by-step documentation for provisioning and operating on Databricks Community Edition ($0.00 free tier).
+- **Contents**: Account signup without credit cards, single-node cluster creation (15.3 GB RAM driver, Runtime 14.3 LTS), notebook import via raw GitHub URLs, DBFS directory initialization, and Delta table inspection.
+
+#### D. Interactive Operational Monitoring Dashboard (`src/dashboard/app.py` & `src/dashboard/data_loader.py`)
+- **Action**: Authored Streamlit operational dashboard application and data loader adapter.
+- **Capabilities**:
+  - System Status Bar: Live status badges for Kafka KRaft, PostgreSQL, and Delta Lake.
+  - Real-Time KPI Cards: Active Stations, Latest Station AQI (color-coded), Dominant Pollutant, and Spatial Join Distance.
+  - Geospatial Station Map: Interactive coordinate map rendering registered monitoring stations.
+  - Criteria Pollutant Breakdown: Bar chart visualizing $PM_{2.5}, PM_{10}, O_3, NO_2, SO_2, CO$ concentrations alongside US EPA health advisories.
+  - Atmospheric Physics & Dispersion Analysis: Scatter plot verifying ground-level particulate dilution as a function of wind velocity.
+  - Relational Data Viewer: Interactive table browser inspecting `gold_station_hourly_mart`.
+- **Dependency**: Added `streamlit>=1.35.0` to `requirements.txt`.
+
+#### E. ADR 0007 Authoring
+- Authored `docs/decisions/0007-ci-cd-and-databricks-lakehouse-integration.md` addressing all 8 required architectural questions.
+
+### 3. Verification & Metrics
+- **Automated Tests**: `pytest -v --cov=src` -> **48 passed in 15.02s (100% pass rate, 86% overall code coverage)**.
+- **Key Module Coverage**:
+  - `src/streaming/pipeline_runner.py`: 99%
+  - `src/transformers/gold_aggregator.py`: 98%
+  - `src/database/sync_service.py`: 98%
+  - `src/dashboard/data_loader.py`: 95%
+  - `src/transformers/spatial_joiner.py`: 95%
+  - `src/transformers/silver_cleaner.py`: 95%
+  - `src/ingestion/clients/openaq_client.py`: 94%
+  - `src/streaming/producer.py`: 94%
+  - `src/streaming/consumer.py`: 91%
+  - `src/transformers/aqi_calculator.py`: 90%
+  - `src/database/connection.py`: 89%
+- **Live Local Execution**: Tested `DashboardDataLoader` against live PostgreSQL container with sub-millisecond retrieval.
+
+### 4. Next Step
+- Final Project Handoff & Architecture Review.
+
+
