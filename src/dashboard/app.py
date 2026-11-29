@@ -42,6 +42,41 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+def extract_city_name(station: dict) -> str:
+    """Extract clean, user-friendly city name for Indian metropolitan cities."""
+    if station.get("country_code") and station.get("country_code") != "IN":
+        return None
+    st_id = (station.get("station_id") or "").lower()
+    if st_id.startswith("test_"):
+        return None
+
+    name = (station.get("station_name") or "").lower()
+    combined = f"{name} {st_id}"
+
+    if "delhi" in combined:
+        return "Delhi"
+    elif "mumbai" in combined:
+        return "Mumbai"
+    elif "bengaluru" in combined or "bangalore" in combined:
+        return "Bengaluru"
+    elif "hyderabad" in combined:
+        return "Hyderabad"
+    elif "kolkata" in combined:
+        return "Kolkata"
+    elif "chennai" in combined:
+        return "Chennai"
+    elif "agra" in combined:
+        return "Agra"
+    elif "lucknow" in combined:
+        return "Lucknow"
+    elif "jaipur" in combined:
+        return "Jaipur"
+    elif "ahmedabad" in combined:
+        return "Ahmedabad"
+
+    return None
+
+
 def get_aqi_badge_class(aqi_category: str) -> str:
     cat = (aqi_category or "").lower()
     if "good" in cat:
@@ -75,32 +110,48 @@ st.divider()
 # Fetch Dashboard Data in single consolidated call
 data = loader.load_all(limit=100)
 summary = data["summary"]
-mart_records = data["mart_records"]
-stations = data["stations"]
+raw_stations = data["stations"]
+raw_marts = data["mart_records"]
 watermarks = data["watermarks"]
 dlq_records = data["dlq_records"]
+
+# Filter strictly to Indian metropolitan cities (excluding test or foreign records)
+stations = [s for s in raw_stations if extract_city_name(s) is not None]
+indian_station_ids = {s["station_id"] for s in stations}
+mart_records = [
+    r for r in raw_marts
+    if r.get("station_id") in indian_station_ids or r.get("matched_weather_station_id") in indian_station_ids
+]
 
 # Sidebar Controls
 st.sidebar.header("🕹️ Operational Controls")
 if st.sidebar.button("🔄 Refresh Data Now"):
     st.rerun()
 
-st.sidebar.subheader("Registered Stations")
-if stations:
-    station_names = [f"{s.get('station_name') or s.get('station_id')} ({s.get('station_id')})" for s in stations]
-    selected_station_str = st.sidebar.selectbox("Filter Station", ["All Stations"] + station_names)
-    if selected_station_str != "All Stations":
-        selected_id = selected_station_str.split("(")[-1].rstrip(")")
-        filtered_mart = [r for r in mart_records if r.get("station_id") == selected_id or r.get("matched_weather_station_id") == selected_id]
+# Group stations by clean city name (No raw station IDs or grid technical names)
+city_map = {}
+for s in stations:
+    c_name = extract_city_name(s)
+    if c_name:
+        city_map.setdefault(c_name, []).append(s)
+
+unique_cities = sorted(city_map.keys())
+
+st.sidebar.subheader("🏙️ Select City")
+latest = mart_records[0] if mart_records else {}
+if unique_cities:
+    selected_city = st.sidebar.selectbox("City", ["All Cities"] + unique_cities)
+    if selected_city != "All Cities":
+        city_stations = city_map[selected_city]
+        city_station_ids = {s["station_id"] for s in city_stations}
+        filtered_mart = [r for r in mart_records if r.get("station_id") in city_station_ids or r.get("matched_weather_station_id") in city_station_ids]
         if filtered_mart:
             latest = filtered_mart[0]
             mart_records = filtered_mart
-        filtered_st = [s for s in stations if s.get("station_id") == selected_id]
-        if filtered_st:
-            stations = filtered_st
+        stations = city_stations
 else:
-    selected_station_str = "All Stations"
-    st.sidebar.info("No registered stations detected.")
+    selected_city = "All Cities"
+    st.sidebar.info("No cities detected.")
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("""
@@ -112,21 +163,27 @@ st.sidebar.markdown("""
 """)
 
 # KPI Cards
-latest = summary.get("latest_record") or {}
 kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 
 with kpi1:
-    st.metric(
-        label="Active Stations",
-        value=summary.get("active_stations", 0),
-        help="Physical air quality stations reporting telemetry",
-    )
+    if selected_city == "All Cities":
+        st.metric(
+            label="Monitored Cities",
+            value=f"{len(unique_cities)} Cities",
+            help="Major Indian metropolitan cities reporting live environmental telemetry",
+        )
+    else:
+        st.metric(
+            label="Selected City",
+            value=selected_city,
+            help=f"Currently inspecting telemetry for {selected_city}",
+        )
 
 with kpi2:
     aqi_val = latest.get("aqi_value")
     aqi_cat = latest.get("aqi_category", "N/A")
     st.metric(
-        label="Latest Station AQI",
+        label=f"{selected_city} AQI" if selected_city != "All Cities" else "Latest Station AQI",
         value=f"{aqi_val}" if aqi_val is not None else "N/A",
         delta=aqi_cat if aqi_val is not None else None,
         delta_color="inverse" if aqi_val and aqi_val > 100 else "normal",
@@ -161,19 +218,22 @@ with tab_overview:
     col_left, col_right = st.columns([1, 1])
 
     with col_left:
-        st.subheader("📍 Station Geospatial Registry")
+        map_title = f"📍 {selected_city} Locations" if selected_city != "All Cities" else "📍 All Indian Metropolitan Cities"
+        st.subheader(map_title)
         if stations:
             df_stations = pd.DataFrame(stations)
             df_stations = df_stations.dropna(subset=["latitude", "longitude"])
             if not df_stations.empty:
-                st.map(df_stations, latitude="latitude", longitude="longitude", size=25, zoom=4)
+                map_zoom = 11 if selected_city != "All Cities" else 4
+                st.map(df_stations, latitude="latitude", longitude="longitude", size=25, zoom=map_zoom)
             else:
-                st.info("Station coordinates pending.")
+                st.info("City coordinates pending.")
         else:
-            st.info("No stations currently loaded in registry.")
+            st.info("No cities currently loaded in registry.")
 
     with col_right:
-        st.subheader("💨 Criteria Pollutant Breakdown")
+        chart_title = f"💨 Criteria Pollutants ({selected_city})" if selected_city != "All Cities" else "💨 Criteria Pollutant Breakdown"
+        st.subheader(chart_title)
         if latest:
             pollutant_data = {
                 "Pollutant": ["PM2.5", "PM10", "O3 (Ozone)", "NO2", "SO2", "CO"],
