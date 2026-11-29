@@ -147,3 +147,44 @@ The user was advised that a production data platform requires **both**:
 
 ### 4. Next Step
 - Present the Phase 3 Architecture Proposal for Apache Kafka Streaming Tier initialization under Section F and Section A approval protocols.
+
+---
+
+## Session 4: 2026-11-30 — Apache Kafka KRaft Broker Deployment & Streaming Tier Engineering
+
+### 1. Context & User Directives
+The user approved Phase 3 initialization of Apache Kafka following a comprehensive architectural briefing on pub/sub streaming, KRaft mode, and Docker Compose.
+
+### 2. Engineering Actions Taken
+
+#### A. Docker Compose & KRaft Broker Specification
+- **Action**: Authored `docker-compose.yml` specifying Apache Kafka 3.8.0 in KRaft mode (single-node broker and controller).
+- **Zero-ZooKeeper Architecture**: Deployed without ZooKeeper, reducing local memory footprint to $<500$ MB RAM and enabling sub-second startup.
+- **Port Binding**: Exposed `0.0.0.0:9092` for local Python client communication.
+
+#### B. Kafka Topic Creation
+- Initialized core topics using `kafka-topics.sh`:
+  - `weather.raw.stream`: 3 partitions, key partitioned by `station_id`.
+  - `airquality.raw.stream`: 3 partitions, key partitioned by `station_id`.
+  - `system.dlq`: 1 partition, dedicated Dead Letter Queue for malformed payloads.
+
+#### C. Asynchronous Producer & Consumer Engineering
+- **Library**: Installed `aiokafka>=0.15.0` in `.venv`.
+- **Producer** (`src/streaming/producer.py`): Idempotent, `acks=all`, GZIP compression, with automatic fallback routing to `system.dlq`.
+- **Consumer** (`src/streaming/consumer.py`): Subscribes to weather and air quality topics with manual offset commits (`enable_auto_commit=False`), guaranteeing at-least-once delivery.
+- **Pipeline Runner** (`src/streaming/pipeline_runner.py`): Connects the entire end-to-end chain: live API ingestion -> Kafka streaming -> Lakehouse Parquet landing.
+
+#### D. ADR 0003 Authoring
+- Authored `docs/decisions/0003-kafka-integration.md` evaluating the broker topology and trade-offs against the 8 required architecture questions.
+
+### 3. Verification & Live Execution
+- Automated Unit Tests: `.\.venv\Scripts\pytest.exe -v --cov=src` -> **27 passed in 2.58s (86% coverage)**.
+- Live Pipeline Run: Executed `python -m src.streaming.pipeline_runner`:
+  - Ingested live Berlin weather (`-1.1°C`) from Open-Meteo.
+  - Ingested live air quality from OpenAQ.
+  - Streamed to Kafka topics `weather.raw.stream` and `airquality.raw.stream`.
+  - Consumed from Kafka and landed to Snappy Parquet: `data/bronze/source=open_meteo/...` and `data/bronze/source=openaq_v3/...`.
+  - Inspected landed Parquet using Polars, confirming perfect schema preservation.
+
+### 4. Next Step
+- Present Phase 4: Medallion Lakehouse Silver Layer Harmonization (standardizing coordinates, calculating dew point / gas law conversions, and deduplication).

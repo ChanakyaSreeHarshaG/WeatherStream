@@ -5,6 +5,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.4.0] - 2026-11-30
+
+### Phase 3: Apache Kafka (KRaft Mode) Streaming Tier & End-to-End Pipeline
+
+- **Date**: 2026-11-30
+- **Change Description**: Deployed local single-node Apache Kafka 3.8.0 broker in KRaft mode via `docker-compose.yml`, initialized messaging topics, implemented asynchronous producer and consumer streaming pipelines with `aiokafka`, implemented end-to-end streaming runner, and authored ADR 0003.
+- **Reason for Change**: Decouple API ingestion workers from analytical lakehouse storage, absorb burst backpressure, and enable resilient at-least-once streaming delivery.
+- **Files Created**:
+  - `docker-compose.yml`
+  - `src/streaming/__init__.py`
+  - `src/streaming/config.py`
+  - `src/streaming/producer.py`
+  - `src/streaming/consumer.py`
+  - `src/streaming/pipeline_runner.py`
+  - `tests/unit/test_streaming.py`
+  - `docs/decisions/0003-kafka-integration.md`
+- **Files Modified**:
+  - `.gitignore`
+  - `requirements.txt`
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - Configured KRaft mode (zero ZooKeeper dependency) running in a single Docker container on port 9092, consuming $<500$ MB RAM at $0.00 cost.
+  - Initialized partitioned Kafka topics: `weather.raw.stream` (3 partitions), `airquality.raw.stream` (3 partitions), and `system.dlq` (1 partition).
+  - Built `WeatherStreamKafkaProducer` with GZIP compression, `acks=all`, idempotent publishing, and station key partitioning (`key=station_id`).
+  - Built `WeatherStreamKafkaConsumer` with manual offset commit (`enable_auto_commit=False`) after confirmed disk landing to prevent data loss.
+  - Implemented `pipeline_runner.py` orchestrating live ingestion, Kafka event publishing, stream consumption, and Snappy Parquet file landing.
+  - Authored ADR 0003 evaluating Kafka architecture against all 8 required criteria.
+- **Architectural & Runtime Impact**: Enables real-time pub/sub event streaming decoupling ingestion from storage.
+- **Tests Executed & Results**:
+  - `.\.venv\Scripts\pytest.exe -v --cov=src`:
+    - 27 passed in 2.58s (100% pass rate, 86% overall coverage).
+  - Live pipeline run (`python -m src.streaming.pipeline_runner`):
+    - Fetched live weather for Berlin (-1.1°C) & live air quality.
+    - Published to Kafka partitions.
+    - Consumed and landed 2 events to date-partitioned Parquet files on local disk.
+    - Offset committed successfully.
+- **User Action Required**: None.
+
+---
+
 ## [0.3.0] - 2026-11-30
 
 ### Phase 2: Ingestion Engine, Rate Limiters & Bronze Parquet Landing

@@ -45,6 +45,8 @@ databricks-token.txt
 dbfs/
 
 # Kafka & Storage Local Run Data
+data/
+data/kafka/
 data/bronze/
 data/silver/
 data/gold/
