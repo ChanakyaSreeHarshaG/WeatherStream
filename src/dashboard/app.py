@@ -89,6 +89,15 @@ st.sidebar.subheader("Registered Stations")
 if stations:
     station_names = [f"{s.get('station_name') or s.get('station_id')} ({s.get('station_id')})" for s in stations]
     selected_station_str = st.sidebar.selectbox("Filter Station", ["All Stations"] + station_names)
+    if selected_station_str != "All Stations":
+        selected_id = selected_station_str.split("(")[-1].rstrip(")")
+        filtered_mart = [r for r in mart_records if r.get("station_id") == selected_id or r.get("matched_weather_station_id") == selected_id]
+        if filtered_mart:
+            latest = filtered_mart[0]
+            mart_records = filtered_mart
+        filtered_st = [s for s in stations if s.get("station_id") == selected_id]
+        if filtered_st:
+            stations = filtered_st
 else:
     selected_station_str = "All Stations"
     st.sidebar.info("No registered stations detected.")
@@ -157,7 +166,7 @@ with tab_overview:
             df_stations = pd.DataFrame(stations)
             df_stations = df_stations.dropna(subset=["latitude", "longitude"])
             if not df_stations.empty:
-                st.map(df_stations, latitude="latitude", longitude="longitude", size=20, zoom=5)
+                st.map(df_stations, latitude="latitude", longitude="longitude", size=25, zoom=4)
             else:
                 st.info("Station coordinates pending.")
         else:

@@ -1,6 +1,6 @@
-"""End-to-End Streaming & Lakehouse Pipeline Runner.
+"""End-to-End Streaming & Lakehouse Pipeline Runner for Indian Metropolitan Cities.
 
-Ingestion (Open-Meteo + OpenAQ)
+Ingestion (Open-Meteo + OpenAQ v3)
   -> Kafka Streaming (Topics)
   -> Bronze Parquet Landing
   -> Silver Cleansing & Calibration
@@ -32,16 +32,78 @@ from src.transformers.silver_cleaner import SilverDataCleaner
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("weatherstream.pipeline_runner")
 
+# Curated catalog of major Indian metropolitan air quality and meteorological stations
+INDIAN_METRO_STATIONS = [
+    {
+        "city": "Delhi (Anand Vihar)",
+        "openaq_location_id": 235,
+        "weather_station_id": "WEATHER-DELHI-ANANDVIHAR",
+        "latitude": 28.6468,
+        "longitude": 77.3160,
+        "station_name": "Anand Vihar, New Delhi - DPCC",
+    },
+    {
+        "city": "Delhi (R K Puram)",
+        "openaq_location_id": 17,
+        "weather_station_id": "WEATHER-DELHI-RKPURAM",
+        "latitude": 28.5633,
+        "longitude": 77.1869,
+        "station_name": "R K Puram, Delhi - DPCC",
+    },
+    {
+        "city": "Mumbai (Colaba)",
+        "openaq_location_id": 6927,
+        "weather_station_id": "WEATHER-MUMBAI-COLABA",
+        "latitude": 18.9100,
+        "longitude": 72.8200,
+        "station_name": "Colaba, Mumbai - MPCB",
+    },
+    {
+        "city": "Bengaluru (Saneguravahalli)",
+        "openaq_location_id": 5644,
+        "weather_station_id": "WEATHER-BENGALURU-SANEGURAVAHALLI",
+        "latitude": 12.9903,
+        "longitude": 77.5431,
+        "station_name": "Sanegurava Halli, Bengaluru - KSPCB",
+    },
+    {
+        "city": "Hyderabad (Sanathnagar)",
+        "openaq_location_id": 5647,
+        "weather_station_id": "WEATHER-HYDERABAD-SANATHNAGAR",
+        "latitude": 17.4559,
+        "longitude": 78.4332,
+        "station_name": "Sanathnagar, Hyderabad - TSPCB",
+    },
+    {
+        "city": "Kolkata (Jadavpur)",
+        "openaq_location_id": 6950,
+        "weather_station_id": "WEATHER-KOLKATA-JADAVPUR",
+        "latitude": 22.4993,
+        "longitude": 88.3692,
+        "station_name": "Jadavpur, Kolkata - WBPCB",
+    },
+    {
+        "city": "Chennai (Velachery)",
+        "openaq_location_id": 5655,
+        "weather_station_id": "WEATHER-CHENNAI-VELACHERY",
+        "latitude": 13.0052,
+        "longitude": 80.2398,
+        "station_name": "Velachery Res. Area, Chennai - CPCB",
+    },
+]
+
 
 async def run_full_lakehouse_pipeline(
-    latitude: float = 48.137,
-    longitude: float = 11.565,
-    weather_station_id: str = "STATION-MUNICH-01",
-    openaq_location_id: int = 2669,
+    latitude: float = 28.6468,
+    longitude: float = 77.3160,
+    weather_station_id: str = "WEATHER-DELHI-ANANDVIHAR",
+    openaq_location_id: int = 235,
+    station_name: str = "Anand Vihar, New Delhi - DPCC",
+    country_code: str = "IN",
     kafka_config: Optional[KafkaConfig] = None,
 ) -> Dict[str, Any]:
     """
-    Execute a full end-to-end pipeline run across all 6 tiers:
+    Execute a full end-to-end pipeline run across all 7 tiers for an Indian city:
     1. Ingest live weather and air quality telemetry.
     2. Stream to Apache Kafka topics.
     3. Consume and land to Bronze Parquet.
@@ -57,7 +119,7 @@ async def run_full_lakehouse_pipeline(
     db_manager = DatabaseConnectionManager()
 
     logger.info("================================================================")
-    logger.info("STAGE 1: Ingesting Live Telemetry (Open-Meteo & OpenAQ)")
+    logger.info(f"STAGE 1: Ingesting Live Telemetry for {station_name} (India)")
     logger.info("================================================================")
     async with OpenMeteoClient() as meteo_client, OpenAQClient() as aq_client:
         weather_envelope = await meteo_client.fetch_current_and_forecast(
@@ -74,7 +136,7 @@ async def run_full_lakehouse_pipeline(
             longitude=longitude,
         )
         meas_count = len(aq_envelope.raw_payload.get("results", []))
-        logger.info(f"Fetched air quality for location {openaq_location_id}: {meas_count} measurements")
+        logger.info(f"Fetched air quality for {station_name} (ID {openaq_location_id}): {meas_count} measurements")
 
     logger.info("================================================================")
     logger.info("STAGE 2: Streaming Events into Apache Kafka Topics")
@@ -96,7 +158,6 @@ async def run_full_lakehouse_pipeline(
     logger.info("================================================================")
     logger.info("STAGE 4: Silver Layer Harmonization, Calibration & Quality Gates")
     logger.info("================================================================")
-    # Parse landed envelopes through Silver Data Cleaner
     weather_dict = weather_envelope.model_dump(mode="json")
     aq_dict = aq_envelope.model_dump(mode="json")
 
@@ -129,8 +190,8 @@ async def run_full_lakehouse_pipeline(
     await sync_service.upsert_station(
         station_id=aq_st_id,
         network_name="openaq",
-        station_name=f"OpenAQ Location {openaq_location_id}",
-        country_code="DE",
+        station_name=station_name,
+        country_code=country_code,
         latitude=latitude,
         longitude=longitude,
         is_active=True,
@@ -138,8 +199,8 @@ async def run_full_lakehouse_pipeline(
     await sync_service.upsert_station(
         station_id=weather_station_id,
         network_name="open_meteo",
-        station_name=f"Open-Meteo Grid {latitude},{longitude}",
-        country_code="DE",
+        station_name=f"Open-Meteo Grid ({station_name})",
+        country_code=country_code,
         latitude=latitude,
         longitude=longitude,
         is_active=True,
@@ -166,6 +227,7 @@ async def run_full_lakehouse_pipeline(
 
     summary = {
         "status": "SUCCESS",
+        "city": station_name,
         "bronze_records_landed": landed_count,
         "silver_weather_records": len(silver_weather),
         "silver_aq_records": len(silver_aq),
@@ -175,9 +237,29 @@ async def run_full_lakehouse_pipeline(
         "top_worst_aqi_stations": worst_stations,
         "wind_pm_correlations": correlations,
     }
-    logger.info(f"Pipeline Run Summary: {json.dumps(summary, default=str, indent=2)}")
     return summary
 
 
+async def run_all_indian_metro_stations() -> List[Dict[str, Any]]:
+    """Execute ingestion and synchronization across all major Indian metropolitan cities."""
+    results = []
+    logger.info(f"Starting WeatherStream Lakehouse ingestion across {len(INDIAN_METRO_STATIONS)} Indian cities...")
+    for st_meta in INDIAN_METRO_STATIONS:
+        try:
+            res = await run_full_lakehouse_pipeline(
+                latitude=st_meta["latitude"],
+                longitude=st_meta["longitude"],
+                weather_station_id=st_meta["weather_station_id"],
+                openaq_location_id=st_meta["openaq_location_id"],
+                station_name=st_meta["station_name"],
+                country_code="IN",
+            )
+            results.append(res)
+            logger.info(f"SUCCESS: Completed pipeline for {st_meta['city']}")
+        except Exception as e:
+            logger.error(f"FAILED: Error processing {st_meta['city']}: {e}")
+    return results
+
+
 if __name__ == "__main__":
-    asyncio.run(run_full_lakehouse_pipeline())
+    asyncio.run(run_all_indian_metro_stations())

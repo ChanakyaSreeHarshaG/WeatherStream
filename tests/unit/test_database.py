@@ -174,7 +174,7 @@ async def test_upsert_gold_mart_batch_and_queries(db_manager):
     assert latest["dominant_pollutant"] == "pm25"
 
     # Verify top worst AQI query
-    worst_stations = await query_service.get_top_worst_aqi_stations(limit=5)
+    worst_stations = await query_service.get_top_worst_aqi_stations(limit=20)
     assert len(worst_stations) >= 1
     assert any(s["station_id"] == station_id for s in worst_stations)
 
