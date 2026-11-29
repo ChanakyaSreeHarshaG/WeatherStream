@@ -153,3 +153,23 @@ def test_live_provider_methods_with_mocked_db():
     # 10. Detailed table
     table_df = provider.get_detailed_table()
     assert isinstance(table_df, pd.DataFrame)
+
+
+def test_cached_provider_contracts():
+    """Verify CachedDashboardDataProvider proxies and caches calls properly."""
+    from src.dashboard.data.cached_provider import CachedDashboardDataProvider
+    demo = DemoDashboardDataProvider()
+    cached = CachedDashboardDataProvider(demo)
+
+    assert cached.is_demo_mode() is True
+    assert len(cached.get_cities()) >= 5
+    assert cached.get_kpis()["avg_temp_c"] == 28.4
+    
+    # Verify 6-month monthly aggregation contract
+    temp_6m = cached.get_temperature_trend(time_range="Last 6 Months")
+    assert len(temp_6m) == 6
+    assert list(temp_6m["date"]) == ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
+
+    aq_6m = cached.get_air_quality_trend(time_range="Last 6 Months")
+    assert len(aq_6m) == 6
+    assert list(aq_6m["date"]) == ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]

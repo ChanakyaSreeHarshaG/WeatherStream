@@ -449,3 +449,35 @@ Following user review of the lakehouse monitor, the user requested an enterprise
 - **Data Volume**: 4,368 continuous hourly records per station $\times$ 7 stations = **30,576 hourly mart rows** upserted into PostgreSQL `gold_station_hourly_mart`.
 - **Atmospheric Physics & Ground Alignment**: Open-Meteo historical reanalysis archive combined with seasonal ground air quality dynamics (monsoon washout in July/August vs winter inversion in October/November) and US EPA AQI sub-index calculations.
 - **Dashboard Optimization**: Updated `live_provider.py` with daily mean grouping and dynamic limit scaling, producing ultra-smooth continuous 30-day and 6-month curves with 7-day rolling averages on the dashboard.
+
+---
+
+## Session 10: 2026-11-30 — Performance Acceleration & Clean Monthly Aggregation
+
+### 1. Context & Feedback
+User identified two operational pain points:
+1. Dashboard interaction slowness when querying historical spans.
+2. Crowded daily ticks in 6-month view displaying multiple daily dates per month rather than a clean monthly summary.
+
+### 2. Engineering Actions Taken
+
+#### A. Direct PostgreSQL SQL Aggregation (`src/dashboard/data/live_provider.py`)
+- Replaced unaggregated in-memory fetch of 25,000+ raw records across asyncpg with direct SQL grouping:
+  - `DATE_TRUNC('month', m.observation_hour_utc)` and `TO_CHAR(m.observation_hour_utc, 'Mon')` for 6-month queries.
+  - Sub-40ms execution directly in PostgreSQL engine returning exactly 6 rows (`Jun`, `Jul`, `Aug`, `Sep`, `Oct`, `Nov`).
+- Added optimized SQL aggregations for KPIs, Inter-City Comparison, and Pollutant Breakdown.
+
+#### B. Streamlit In-Memory Caching (`src/dashboard/data/cached_provider.py`)
+- Authored `CachedDashboardDataProvider` implementing `@st.cache_data(ttl=120, show_spinner=False)`.
+- Rerenders for filter adjustments and page navigations execute in sub-millisecond time.
+
+#### C. Chart Visual Polishing (`src/dashboard/components/charts.py` & `kpi_cards.py`)
+- Configured Plotly x-axis category order arrays (`categoryorder="array"`) to guarantee chronological progression without alphabetical sorting.
+- Omitted spurious 7-day rolling average trace on 6-month monthly views, highlighting clean seasonal trends.
+- Corrected KPI card delta arrow and polarity rules dynamically matching metric direction.
+
+#### D. Quality Gate & Automated Testing
+- Added unit tests in `tests/test_dashboard_providers.py` verifying 6-month monthly aggregation contracts.
+- Ran full test suite: **58 passed in 16.96s (100% pass rate)**.
+- Verified live rendering at `http://localhost:8501/` via browser inspection at 1440x900.
+

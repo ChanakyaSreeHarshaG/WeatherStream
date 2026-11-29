@@ -18,6 +18,7 @@ from src.dashboard.components.footer import render_footer
 from src.dashboard.components.sidebar import render_sidebar
 from src.dashboard.components.top_bar import render_top_bar
 from src.dashboard.data.base_provider import BaseDashboardDataProvider
+from src.dashboard.data.cached_provider import CachedDashboardDataProvider
 from src.dashboard.data.demo_provider import DemoDashboardDataProvider
 from src.dashboard.data.live_provider import LiveDashboardDataProvider
 from src.dashboard.pages.air_quality import render_air_quality_page
@@ -42,17 +43,17 @@ def resolve_data_provider() -> BaseDashboardDataProvider:
     """Resolve active provider based on database availability and user preference."""
     force_demo = st.session_state.get("force_demo", False)
     if force_demo:
-        return DemoDashboardDataProvider()
+        return CachedDashboardDataProvider(DemoDashboardDataProvider())
 
     try:
         live = LiveDashboardDataProvider()
         cities = live.get_cities()
         if cities:
-            return live
+            return CachedDashboardDataProvider(live)
     except Exception:
         pass
 
-    return DemoDashboardDataProvider()
+    return CachedDashboardDataProvider(DemoDashboardDataProvider())
 
 
 # 2. Render Sidebar Navigation & Logo

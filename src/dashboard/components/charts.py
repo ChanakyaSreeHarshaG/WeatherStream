@@ -24,8 +24,9 @@ from src.dashboard.config import (
 
 
 def build_temperature_trend_chart(df: pd.DataFrame) -> go.Figure:
-    """Create Temperature Trend line chart with 7-Day rolling average."""
+    """Create Temperature Trend line chart with rolling average and clean monthly ticks."""
     fig = go.Figure()
+    is_monthly = len(df) <= 6
 
     # Temperature Trace
     fig.add_trace(
@@ -35,15 +36,17 @@ def build_temperature_trend_chart(df: pd.DataFrame) -> go.Figure:
             mode="lines+markers",
             name="Temperature",
             line={"color": COLOR_TEMP, "width": 2.5},
-            marker={"size": 4, "color": COLOR_TEMP},
+            marker={"size": 6 if is_monthly else 4, "color": COLOR_TEMP},
             fill="tozeroy",
             fillcolor="rgba(245, 158, 11, 0.12)",
-            hovertemplate="<b>Date:</b> %{x}<br><b>Temp:</b> %{y:.1f} °C<extra></extra>",
+            hovertemplate=("<b>Month:</b> %{x}<br><b>Avg Temp:</b> %{y:.1f} °C<extra></extra>"
+                           if is_monthly else
+                           "<b>Date:</b> %{x}<br><b>Temp:</b> %{y:.1f} °C<extra></extra>"),
         )
     )
 
-    # 7-Day Rolling Average Trace
-    if "rolling_7d" in df.columns:
+    # Rolling Average Trace (only displayed on daily/multi-point views)
+    if "rolling_7d" in df.columns and not is_monthly:
         fig.add_trace(
             go.Scatter(
                 x=df["date"],
@@ -66,6 +69,12 @@ def build_temperature_trend_chart(df: pd.DataFrame) -> go.Figure:
             "x": 1,
             "font": {"size": 11, "color": COLOR_TEXT_SECONDARY},
         },
+        "xaxis": {
+            **layout["xaxis"],
+            "type": "category",
+            "categoryorder": "array",
+            "categoryarray": df["date"].tolist(),
+        },
         "yaxis": {
             **layout["yaxis"],
             "title": {"text": "°C", "font": {"size": 11, "color": COLOR_TEXT_SECONDARY}},
@@ -76,8 +85,9 @@ def build_temperature_trend_chart(df: pd.DataFrame) -> go.Figure:
 
 
 def build_air_quality_trend_chart(df: pd.DataFrame) -> go.Figure:
-    """Create PM2.5 Air Quality Trend line chart with 7-Day rolling average."""
+    """Create PM2.5 Air Quality Trend line chart with rolling average and clean monthly ticks."""
     fig = go.Figure()
+    is_monthly = len(df) <= 6
 
     # PM2.5 Trace
     fig.add_trace(
@@ -87,15 +97,17 @@ def build_air_quality_trend_chart(df: pd.DataFrame) -> go.Figure:
             mode="lines+markers",
             name="PM2.5",
             line={"color": COLOR_PM25, "width": 2.5},
-            marker={"size": 4, "color": COLOR_PM25},
+            marker={"size": 6 if is_monthly else 4, "color": COLOR_PM25},
             fill="tozeroy",
             fillcolor="rgba(16, 185, 129, 0.12)",
-            hovertemplate="<b>Date:</b> %{x}<br><b>PM2.5:</b> %{y:.1f} µg/m³<extra></extra>",
+            hovertemplate=("<b>Month:</b> %{x}<br><b>Avg PM2.5:</b> %{y:.1f} µg/m³<extra></extra>"
+                           if is_monthly else
+                           "<b>Date:</b> %{x}<br><b>PM2.5:</b> %{y:.1f} µg/m³<extra></extra>"),
         )
     )
 
-    # 7-Day Rolling Average Trace
-    if "rolling_7d" in df.columns:
+    # Rolling Average Trace (only displayed on daily/multi-point views)
+    if "rolling_7d" in df.columns and not is_monthly:
         fig.add_trace(
             go.Scatter(
                 x=df["date"],
@@ -117,6 +129,12 @@ def build_air_quality_trend_chart(df: pd.DataFrame) -> go.Figure:
             "xanchor": "right",
             "x": 1,
             "font": {"size": 11, "color": COLOR_TEXT_SECONDARY},
+        },
+        "xaxis": {
+            **layout["xaxis"],
+            "type": "category",
+            "categoryorder": "array",
+            "categoryarray": df["date"].tolist(),
         },
         "yaxis": {
             **layout["yaxis"],
@@ -192,6 +210,12 @@ def build_rainfall_weather_chart(df: pd.DataFrame) -> go.Figure:
     layout = dict(PLOTLY_DARK_LAYOUT)
     layout.update({
         "height": 200,
+        "xaxis": {
+            **layout["xaxis"],
+            "type": "category",
+            "categoryorder": "array",
+            "categoryarray": df["date"].tolist(),
+        },
         "yaxis": {
             **layout["yaxis"],
             "title": {"text": "mm", "font": {"size": 10, "color": COLOR_TEXT_SECONDARY}},

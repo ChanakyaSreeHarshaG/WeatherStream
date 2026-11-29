@@ -37,6 +37,19 @@ class DemoDashboardDataProvider(BaseDashboardDataProvider):
     def get_temperature_trend(
         self, city: Optional[str] = None, time_range: str = "Last 30 Days", view: str = "Daily"
     ) -> pd.DataFrame:
+        if "6 Month" in time_range or view == "Monthly":
+            month_names = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
+            dates = [datetime(2026, m, 1, tzinfo=timezone.utc) for m in range(6, 12)]
+            base_temp = 30.5 if not city else (33.4 if city == "Delhi" else 28.0)
+            monthly_temps = [base_temp, base_temp - 2.0, base_temp - 2.5, base_temp - 2.2, base_temp - 3.5, base_temp - 6.0]
+            df = pd.DataFrame({
+                "date": month_names,
+                "timestamp": dates,
+                "temperature": [round(t, 1) for t in monthly_temps],
+            })
+            df["rolling_7d"] = df["temperature"].rolling(window=3, min_periods=1).mean().round(1)
+            return df
+
         now = datetime.now(timezone.utc)
         days = 30 if "30" in time_range else (7 if "7" in time_range else 1)
         dates = [now - timedelta(days=d) for d in reversed(range(days))]
@@ -57,6 +70,20 @@ class DemoDashboardDataProvider(BaseDashboardDataProvider):
     def get_air_quality_trend(
         self, city: Optional[str] = None, time_range: str = "Last 30 Days", view: str = "Daily"
     ) -> pd.DataFrame:
+        if "6 Month" in time_range or view == "Monthly":
+            month_names = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
+            dates = [datetime(2026, m, 1, tzinfo=timezone.utc) for m in range(6, 12)]
+            base_pm = 20.0 if not city else (27.2 if city == "Delhi" else 18.7)
+            # Monsoon dip in Jul-Aug, spike in Oct-Nov
+            monthly_pm = [base_pm, base_pm - 1.7, base_pm - 0.4, base_pm + 10.6, base_pm + 45.6, base_pm + 87.7]
+            df = pd.DataFrame({
+                "date": month_names,
+                "timestamp": dates,
+                "pm25": [round(p, 1) for p in monthly_pm],
+            })
+            df["rolling_7d"] = df["pm25"].rolling(window=3, min_periods=1).mean().round(1)
+            return df
+
         now = datetime.now(timezone.utc)
         days = 30 if "30" in time_range else (7 if "7" in time_range else 1)
         dates = [now - timedelta(days=d) for d in reversed(range(days))]
@@ -112,6 +139,18 @@ class DemoDashboardDataProvider(BaseDashboardDataProvider):
     def get_rainfall_weather(
         self, city: Optional[str] = None, time_range: str = "Last 30 Days"
     ) -> pd.DataFrame:
+        if "6 Month" in time_range:
+            month_names = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
+            dates = [datetime(2026, m, 1, tzinfo=timezone.utc) for m in range(6, 12)]
+            rainfall = [907.7, 2696.4, 1734.0, 1113.1, 695.7, 301.7]
+            humidity = [64.6, 75.8, 79.0, 74.7, 69.5, 68.4]
+            return pd.DataFrame({
+                "date": month_names,
+                "timestamp": dates,
+                "rainfall_mm": rainfall,
+                "humidity_pct": humidity,
+            })
+
         now = datetime.now(timezone.utc)
         days = 30 if "30" in time_range else (7 if "7" in time_range else 1)
         dates = [now - timedelta(days=d) for d in reversed(range(days))]
