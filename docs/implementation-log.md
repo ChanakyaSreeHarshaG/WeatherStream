@@ -21,7 +21,9 @@ Before any code execution, container spinning, or API calls, the user instituted
 - **Action**: Initialized a local Git repository on branch `main` at `d:\Projects\WeatherStream`.
 - **Why**: Version control must track all work from commit #1.
 - **How**: Executed `git init -b main`. Configured the git remote origin to `https://github.com/ChanakyaSreeHarshaG/WeatherStream.git`.
-- **Safety Gate**: In strict compliance with Section A ("External Access and Connections — User Approval Required"), no network operations (`git push`, `git fetch`, or credential exchange) were executed. The remote connection was recorded purely locally in `.git/config`.
+- **Identity Configuration**: Following user authorization ("you can use the git in my desktop so you can use that user name and email"), configured local repository author: `Chanakya Sree Harsha G <ChanakyaSreeHarshaG@users.noreply.github.com>`.
+- **Initial Commit**: Committed 14 baseline files under commit `22997b0`.
+- **Safety Gate**: In strict compliance with Section A, no autonomous push to GitHub was executed without explicit confirmation.
 
 #### B. Secret Prevention & Security Guardrails
 - **Action**: Created `.gitignore` and `.env.example`.
