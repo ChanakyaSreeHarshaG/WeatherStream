@@ -173,7 +173,9 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
         self, city: Optional[str] = None, time_range: str = "Last 30 Days", view: str = "Daily"
     ) -> pd.DataFrame:
         try:
-            marts = asyncio.run(self._fetch_marts_async(limit=300))
+            days = 180 if "6 Month" in time_range else (30 if "30" in time_range else (7 if "7" in time_range else 2))
+            limit = max(1000, days * 24 * 6)
+            marts = asyncio.run(self._fetch_marts_async(limit=limit))
             if not marts:
                 from src.dashboard.data.demo_provider import DemoDashboardDataProvider
                 return DemoDashboardDataProvider().get_temperature_trend(city, time_range, view)
@@ -181,12 +183,14 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
             records = []
             for m in marts:
                 cname = self._extract_clean_city(m.get("station_name", ""), m.get("station_id", ""))
+                if not cname:
+                    continue
                 if city and city != "All Cities" and cname != city:
                     continue
                 obs = m.get("observation_hour_utc")
                 temp = m.get("avg_temperature_c")
                 if obs and temp is not None:
-                    records.append({"timestamp": obs, "temperature": temp})
+                    records.append({"timestamp": obs, "temperature": float(temp)})
 
             if not records:
                 from src.dashboard.data.demo_provider import DemoDashboardDataProvider
@@ -194,8 +198,16 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
 
             df = pd.DataFrame(records).sort_values("timestamp")
             df["date"] = df["timestamp"].dt.strftime("%b %d")
+
+            if view == "Daily":
+                df = df.groupby(["date", df["timestamp"].dt.date], as_index=False).agg(
+                    temperature=("temperature", "mean"),
+                    timestamp=("timestamp", "min")
+                ).sort_values("timestamp")
+                df["temperature"] = df["temperature"].round(1)
+
             df["rolling_7d"] = df["temperature"].rolling(window=7, min_periods=1).mean().round(1)
-            return df
+            return df.tail(days if view == "Daily" else days * 24)
         except Exception:
             from src.dashboard.data.demo_provider import DemoDashboardDataProvider
             return DemoDashboardDataProvider().get_temperature_trend(city, time_range, view)
@@ -204,7 +216,9 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
         self, city: Optional[str] = None, time_range: str = "Last 30 Days", view: str = "Daily"
     ) -> pd.DataFrame:
         try:
-            marts = asyncio.run(self._fetch_marts_async(limit=300))
+            days = 180 if "6 Month" in time_range else (30 if "30" in time_range else (7 if "7" in time_range else 2))
+            limit = max(1000, days * 24 * 6)
+            marts = asyncio.run(self._fetch_marts_async(limit=limit))
             if not marts:
                 from src.dashboard.data.demo_provider import DemoDashboardDataProvider
                 return DemoDashboardDataProvider().get_air_quality_trend(city, time_range, view)
@@ -212,12 +226,14 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
             records = []
             for m in marts:
                 cname = self._extract_clean_city(m.get("station_name", ""), m.get("station_id", ""))
+                if not cname:
+                    continue
                 if city and city != "All Cities" and cname != city:
                     continue
                 obs = m.get("observation_hour_utc")
                 pm = m.get("avg_pm25")
                 if obs and pm is not None:
-                    records.append({"timestamp": obs, "pm25": pm})
+                    records.append({"timestamp": obs, "pm25": float(pm)})
 
             if not records:
                 from src.dashboard.data.demo_provider import DemoDashboardDataProvider
@@ -225,8 +241,16 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
 
             df = pd.DataFrame(records).sort_values("timestamp")
             df["date"] = df["timestamp"].dt.strftime("%b %d")
+
+            if view == "Daily":
+                df = df.groupby(["date", df["timestamp"].dt.date], as_index=False).agg(
+                    pm25=("pm25", "mean"),
+                    timestamp=("timestamp", "min")
+                ).sort_values("timestamp")
+                df["pm25"] = df["pm25"].round(1)
+
             df["rolling_7d"] = df["pm25"].rolling(window=7, min_periods=1).mean().round(1)
-            return df
+            return df.tail(days if view == "Daily" else days * 24)
         except Exception:
             from src.dashboard.data.demo_provider import DemoDashboardDataProvider
             return DemoDashboardDataProvider().get_air_quality_trend(city, time_range, view)
@@ -292,19 +316,33 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
         self, city: Optional[str] = None, time_range: str = "Last 30 Days"
     ) -> pd.DataFrame:
         try:
-            marts = asyncio.run(self._fetch_marts_async(limit=200))
+            days = 180 if "6 Month" in time_range else (30 if "30" in time_range else (7 if "7" in time_range else 2))
+            limit = max(1000, days * 24 * 6)
+            marts = asyncio.run(self._fetch_marts_async(limit=limit))
             if marts:
                 records = []
                 for m in marts:
+                    cname = self._extract_clean_city(m.get("station_name", ""), m.get("station_id", ""))
+                    if not cname:
+                        continue
+                    if city and city != "All Cities" and cname != city:
+                        continue
                     obs = m.get("observation_hour_utc")
                     rain = m.get("total_precipitation_mm") or 0.0
                     hum = m.get("avg_relative_humidity_pct") or 65.0
                     if obs:
-                        records.append({"timestamp": obs, "rainfall_mm": rain, "humidity_pct": hum})
+                        records.append({"timestamp": obs, "rainfall_mm": float(rain), "humidity_pct": float(hum)})
                 if records:
                     df = pd.DataFrame(records).sort_values("timestamp")
                     df["date"] = df["timestamp"].dt.strftime("%b %d")
-                    return df
+                    df = df.groupby(["date", df["timestamp"].dt.date], as_index=False).agg(
+                        rainfall_mm=("rainfall_mm", "sum"),
+                        humidity_pct=("humidity_pct", "mean"),
+                        timestamp=("timestamp", "min")
+                    ).sort_values("timestamp")
+                    df["rainfall_mm"] = df["rainfall_mm"].round(1)
+                    df["humidity_pct"] = df["humidity_pct"].round(1)
+                    return df.tail(days)
         except Exception:
             pass
         from src.dashboard.data.demo_provider import DemoDashboardDataProvider
@@ -360,7 +398,9 @@ class LiveDashboardDataProvider(BaseDashboardDataProvider):
         self, city: Optional[str] = None, time_range: str = "Last 30 Days"
     ) -> pd.DataFrame:
         try:
-            marts = asyncio.run(self._fetch_marts_async(limit=500))
+            days = 180 if "6 Month" in time_range else (30 if "30" in time_range else (7 if "7" in time_range else 2))
+            limit = min(5000, days * 24 * 3)
+            marts = asyncio.run(self._fetch_marts_async(limit=limit))
             if marts:
                 records = []
                 for m in marts:

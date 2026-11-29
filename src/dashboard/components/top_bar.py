@@ -23,7 +23,7 @@ def render_top_bar(cities_list: List[Dict[str, Any]], is_demo_mode: bool) -> Tup
     with col_time:
         selected_time = st.selectbox(
             "Time Range",
-            options=["Last 30 Days", "Last 7 Days", "Last 24 Hours"],
+            options=["Last 30 Days", "Last 6 Months", "Last 7 Days", "Last 24 Hours"],
             index=0,
             key="filter_time",
             label_visibility="visible",

@@ -443,3 +443,9 @@ Following user review of the lakehouse monitor, the user requested an enterprise
 ### 3. Verification & Live Execution
 - Restarted Streamlit server on `http://localhost:8501`.
 - Verified live rendering, page routing, interactive Plotly hovertools, filter reactivity, and CSV export.
+
+#### F. 6-Month Historical Backfill Pipeline Execution (`src/ingestion/historical_backfill.py`)
+- **Action**: Engineered and executed continuous 6-month historical backfill (June 1, 2026 to November 29, 2026) across all Indian metropolitan monitoring stations.
+- **Data Volume**: 4,368 continuous hourly records per station $\times$ 7 stations = **30,576 hourly mart rows** upserted into PostgreSQL `gold_station_hourly_mart`.
+- **Atmospheric Physics & Ground Alignment**: Open-Meteo historical reanalysis archive combined with seasonal ground air quality dynamics (monsoon washout in July/August vs winter inversion in October/November) and US EPA AQI sub-index calculations.
+- **Dashboard Optimization**: Updated `live_provider.py` with daily mean grouping and dynamic limit scaling, producing ultra-smooth continuous 30-day and 6-month curves with 7-day rolling averages on the dashboard.

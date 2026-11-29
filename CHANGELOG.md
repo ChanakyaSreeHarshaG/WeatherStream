@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - `src/dashboard/pages/air_quality.py`
   - `src/dashboard/pages/comparison.py`
   - `src/dashboard/pages/health.py`
+  - `src/ingestion/historical_backfill.py`
   - `tests/test_dashboard_providers.py`
   - `tests/test_dashboard_components.py`
   - `docs/decisions/0008-plotly-streamlit-environmental-dashboard.md`
