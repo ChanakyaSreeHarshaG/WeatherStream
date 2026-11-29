@@ -5,6 +5,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.3.0] - 2026-11-30
+
+### Phase 2: Ingestion Engine, Rate Limiters & Bronze Parquet Landing
+
+- **Date**: 2026-11-30
+- **Change Description**: Implemented asynchronous Token Bucket rate limiting, resilient HTTP base client with exponential backoff and HTTP 429 recovery, dedicated Open-Meteo and OpenAQ v3 clients supporting both live forecast and historical backfill, Bronze layer date-partitioned Parquet landing writer, and ADR 0002.
+- **Reason for Change**: Fulfill Phase 2 to provide complete, rate-safe data ingestion capabilities before coupling to the Apache Kafka event broker.
+- **Files Created**:
+  - `src/ingestion/__init__.py`
+  - `src/ingestion/rate_limiter.py`
+  - `src/ingestion/clients/__init__.py`
+  - `src/ingestion/clients/base_client.py`
+  - `src/ingestion/clients/open_meteo_client.py`
+  - `src/ingestion/clients/openaq_client.py`
+  - `src/ingestion/landing_writer.py`
+  - `tests/unit/test_rate_limiter.py`
+  - `tests/unit/test_landing_writer.py`
+  - `tests/integration/test_clients.py`
+  - `docs/decisions/0002-historical-backfill-strategy.md`
+- **Files Modified**:
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - Built `AsyncTokenBucketRateLimiter` with thread-safe `asyncio.Lock` and monotonic clock tracking to cap OpenAQ calls at 45 req/min (well below the 60/min limit) and Open-Meteo at 120 req/min.
+  - Implemented `BaseAPIClient` with `httpx.AsyncClient` connection pooling, exponential backoff with jitter on 5xx errors, and parsing of `Retry-After` on HTTP 429.
+  - Implemented `OpenMeteoClient` with dual endpoints (`/v1/forecast` and `/v1/archive`).
+  - Implemented `OpenAQClient` with authenticated calls via `X-API-Key` for `/v3/locations`, `/v3/locations/{id}/latest`, and `/v3/sensors/{id}/hours`.
+  - Implemented `BronzeLandingWriter` using `pyarrow` to persist Snappy-compressed Parquet files partitioned by `source={source_name}/date={YYYY-MM-DD}/`.
+  - Authored ADR 0002 evaluating historical vs. live dual-mode ingestion against all 8 architectural questions.
+- **Architectural & Runtime Impact**: Establishes the full data ingestion layer and local Bronze storage engine. Payloads can be ingested locally and persisted without external cloud dependencies.
+- **Tests Executed & Results**:
+  - `.\.venv\Scripts\pytest.exe -v --cov=src`:
+    - 21 tests passed in 7.87s (100% pass rate).
+    - Overall code coverage: 89% (Open-Meteo Client: 100%, Landing Writer: 100%, Rate Limiter: 97%, OpenAQ Client: 97%).
+- **User Action Required**:
+  - Review Phase 3 proposal for Apache Kafka streaming tier initialization.
+
+---
+
 ## [0.2.0] - 2026-11-30
 
 ### Phase 1: Local Environment, Dependencies & Offline Data Contracts

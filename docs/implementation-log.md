@@ -103,3 +103,47 @@ The user provided explicit authorization to:
 
 ### 4. Next Step
 - Present the Phase 2 Ingestion Engine design and provide a detailed Kafka initialization timeline (answering the user's question regarding when and how Kafka will be initialized).
+
+---
+
+## Session 3: 2026-11-30 — Ingestion Engine, Dual-Mode Ingestion & Bronze Parquet Landing
+
+### 1. Context & Architectural Inquiry
+The user confirmed proceeding with Option A (Ingestion Engine first, followed by Kafka), and inquired whether the pipeline uses live streaming data, historical backfill data, or both.
+The user was advised that a production data platform requires **both**:
+- **Historical Backfill**: Seeds the lakehouse with the prior 30–90 days to compute rolling 24-hour mean concentrations and seasonal baseline metrics.
+- **Incremental Streaming**: Continuously captures sub-hourly live changes and immediate pollution spikes.
+
+### 2. Engineering Actions Taken
+
+#### A. Token Bucket Rate Limiting
+- **Action**: Authored `src/ingestion/rate_limiter.py`.
+- **Why**: Prevent exceeding upstream API quotas (OpenAQ free community limit is 60 req/min).
+- **Mechanism**: Monotonic time tracking with async token consumption. Capped OpenAQ calls at 45 req/min.
+
+#### B. Resilient Base HTTP Client
+- **Action**: Authored `src/ingestion/clients/base_client.py`.
+- **Features**: Async connection pooling (`httpx`), exponential backoff with randomized jitter for transient 5xx errors, and automatic throttling with `Retry-After` header extraction on HTTP 429.
+
+#### C. Dedicated API Clients (Open-Meteo & OpenAQ v3)
+- **Action**: Authored `src/ingestion/clients/open_meteo_client.py` and `src/ingestion/clients/openaq_client.py`.
+- **Capabilities**:
+  - Open-Meteo: Supports both `/v1/forecast` and historical archive `/v1/archive`.
+  - OpenAQ: Supports `/v3/locations`, live `/v3/locations/{id}/latest`, and historical `/v3/sensors/{id}/hours`.
+  - All outputs validated against Pydantic schemas and packaged into `BronzeEnvelope`.
+
+#### D. Bronze Layer Parquet Landing Writer
+- **Action**: Authored `src/ingestion/landing_writer.py`.
+- **Why**: Provides local lakehouse landing capability to persist raw envelopes directly to disk in partitioned Parquet format before streaming to Kafka.
+- **Partitioning**: Date-partitioned paths (`./data/bronze/source={source}/date={YYYY-MM-DD}/batch_{uuid}.parquet`).
+
+#### E. ADR 0002 Authoring
+- Authored `docs/decisions/0002-historical-backfill-strategy.md` addressing all 8 mandated architectural decision criteria.
+
+### 3. Verification & Metrics
+- Test suite executed: `.\.venv\Scripts\pytest.exe -v --cov=src`
+- Outcome: **21 passed in 7.87s (100% pass rate)**.
+- Code coverage: **89% overall** (`open_meteo_client.py`: 100%, `landing_writer.py`: 100%, `rate_limiter.py`: 97%, `openaq_client.py`: 97%).
+
+### 4. Next Step
+- Present the Phase 3 Architecture Proposal for Apache Kafka Streaming Tier initialization under Section F and Section A approval protocols.
