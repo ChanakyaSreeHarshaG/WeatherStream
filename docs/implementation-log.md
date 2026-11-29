@@ -394,3 +394,52 @@ The user approved proceeding with Phase 7 to establish continuous integration wi
 - Final Project Handoff & Architecture Review.
 
 
+
+---
+
+## Session 9: 2026-11-30 — Multi-Page Environmental Intelligence Dashboard (Streamlit & Plotly)
+
+### 1. Context & Objective
+Following user review of the lakehouse monitor, the user requested an enterprise-grade redesign faithfully reproducing an attached design reference:
+1. Deep dark navy space cadet aesthetic (`#0b111e` canvas, `#131c31` elevated cards, `#1e293b` borders).
+2. Five functional pages:
+   - *Environmental Overview* (matching the design reference: top 4 KPI cards, dual trend charts with 7-day rolling averages, India AQI map snapshot, city comparison bar, key insights, circular pollutant gauges, rainfall/weather dual-axis, pipeline status).
+   - *Weather Analytics* (meteorological distributions, diurnal cycles, humidity-temperature correlation).
+   - *Air Quality Analytics* (criteria pollutants, particulate matter PM2.5 vs PM10, AQI categories).
+   - *City Comparison* (inter-city benchmarking, cleanest vs most polluted rankings, full tabular browser with search, and one-click CSV export).
+   - *Pipeline Health* (Medallion Lakehouse layer status: Bronze raw landing, Silver Gate 1 & 2 physics validations, Gold Mart watermarks, DLQ audit, and PostgreSQL connection pool health).
+3. Dual-mode data architecture supporting live Lakehouse PostgreSQL queries with seamless fallback to high-fidelity, deterministic synthetic demo data (clearly labeled `⚠️ DEMO DATA`).
+4. Strict adherence to zero-cost ($0.00) budget with open-source libraries (`plotly>=5.20.0`, `streamlit>=1.35.0`).
+
+### 2. Engineering Actions Taken
+
+#### A. Dependency & Configuration Architecture
+- **Action**: Installed `plotly-7.2.0` in `.venv` and updated `requirements.txt`.
+- **Theme Tokens (`src/dashboard/config.py`)**: Established color tokens for canvas (`#0b111e`), elevated cards (`#131c31`), borders (`#1e293b`), and domain accents (Amber for temperature, Sky Blue for humidity, Emerald Green for PM2.5, Indigo for rainfall). Defined `DEFAULT_INDIAN_CITIES` catalog and standardized `PLOTLY_DARK_LAYOUT`.
+- **CSS Engine (`src/dashboard/styles.py`)**: Created custom CSS rules for responsive cards, glowing status pills (`pill-live`, `pill-demo`), circular progress gauges, and KPI metric containers with delta arrows.
+
+#### B. Data Provider Layer (`src/dashboard/data/`)
+- **Abstract Base (`base_provider.py`)**: Defined clean abstract contracts for all telemetry, trends, comparisons, and health metrics.
+- **Synthetic Demo Engine (`demo_provider.py`)**: Authored deterministic generator producing values matching the visual design reference (28.4°C, 67% humidity, 34.8 µg/m³ PM2.5, 96.8% completeness, Ahmedabad 34.2, Jaipur 32.1, Delhi 31.3). Explicitly returns `is_demo_mode() == True`.
+- **Live Lakehouse Provider (`live_provider.py`)**: Authored asynchronous query adapter querying PostgreSQL 16 serving tables (`monitoring_stations`, `gold_station_hourly_mart`) with clean Indian city name normalization and error resilience.
+
+#### C. Reusable UI Components (`src/dashboard/components/`)
+- `sidebar.py`: WeatherStream branding header, page selection navigation pills, settings drawer with demo mode toggle, about modal, and green promo badge.
+- `top_bar.py`: Select City dropdown, Time Range filter, View (Daily/Hourly/Weekly) selector, and live timestamp status pill.
+- `kpi_cards.py`: 4 circular icon metric cards with deltas.
+- `charts.py`: Plotly chart builders with shared dark navy layouts (`build_temperature_trend_chart`, `build_air_quality_trend_chart`, `build_city_comparison_bar`, `build_rainfall_weather_chart`, `build_india_map_chart`, and `render_pollutant_gauges`).
+- `pipeline_widget.py`: Medallion stage checklist with green checkmarks and throughput sparklines.
+- `footer.py`: Standardized source attribution (Open-Meteo & OpenAQ v3), units, and repository links.
+
+#### D. Specialized Pages & Router
+- Created `src/dashboard/pages/overview.py`, `src/dashboard/pages/weather.py`, `src/dashboard/pages/air_quality.py`, `src/dashboard/pages/comparison.py` (with CSV export), and `src/dashboard/pages/health.py`.
+- Refactored `src/dashboard/app.py` as the lightweight application entrypoint and router.
+
+#### E. ADR 0008 & Test Suite Expansion
+- Authored `docs/decisions/0008-plotly-streamlit-environmental-dashboard.md`.
+- Authored `tests/test_dashboard_providers.py` and `tests/test_dashboard_components.py`.
+- Expanded test suite from 48 to 57 automated tests passing with 100% success rate.
+
+### 3. Verification & Live Execution
+- Restarted Streamlit server on `http://localhost:8501`.
+- Verified live rendering, page routing, interactive Plotly hovertools, filter reactivity, and CSV export.

@@ -5,6 +5,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.9.0] - 2026-11-30
+
+### Phase 8: Multi-Page Environmental Intelligence Dashboard (Streamlit & Plotly)
+
+- **Date**: 2026-11-30
+- **Change Description**: Built a professional, responsive, multi-page environmental intelligence dashboard adhering faithfully to the dark navy design language; integrated Plotly interactive charting with rolling 7-day averages; created 5 functional pages (Environmental Overview, Weather Analytics, Air Quality Analytics, City Comparison, and Pipeline Health); implemented dual-mode data provider architecture (Live PostgreSQL serving tier + deterministic synthetic demo data engine); added dynamic city, time-range, and aggregation filters; added one-click CSV export; authored ADR 0008; authored unit tests for data providers and chart builders; expanded test suite to 57 automated tests passing with 100% success rate.
+- **Reason for Change**: Deliver an enterprise-grade visual analytics and operational intelligence interface matching the primary design reference while maintaining zero-cost ($0.00) budget boundaries and clean separation of concerns.
+- **Files Created**:
+  - `src/dashboard/config.py`
+  - `src/dashboard/styles.py`
+  - `src/dashboard/data/__init__.py`
+  - `src/dashboard/data/base_provider.py`
+  - `src/dashboard/data/demo_provider.py`
+  - `src/dashboard/data/live_provider.py`
+  - `src/dashboard/components/__init__.py`
+  - `src/dashboard/components/sidebar.py`
+  - `src/dashboard/components/top_bar.py`
+  - `src/dashboard/components/kpi_cards.py`
+  - `src/dashboard/components/charts.py`
+  - `src/dashboard/components/pipeline_widget.py`
+  - `src/dashboard/components/footer.py`
+  - `src/dashboard/pages/__init__.py`
+  - `src/dashboard/pages/overview.py`
+  - `src/dashboard/pages/weather.py`
+  - `src/dashboard/pages/air_quality.py`
+  - `src/dashboard/pages/comparison.py`
+  - `src/dashboard/pages/health.py`
+  - `tests/test_dashboard_providers.py`
+  - `tests/test_dashboard_components.py`
+  - `docs/decisions/0008-plotly-streamlit-environmental-dashboard.md`
+- **Files Modified**:
+  - `src/dashboard/app.py`
+  - `requirements.txt` (added `plotly>=5.20.0`)
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - Deep dark navy palette (`#0b111e` canvas, `#131c31` cards, `#1e293b` borders) with domain-specific accent tokens (Amber for temperature, Sky Blue for humidity, Emerald Green for PM2.5).
+  - Abstract `BaseDashboardDataProvider` powers both live Lakehouse PostgreSQL queries and realistic offline demo mode (`demo_provider.py`) with prominent `⚠️ DEMO DATA` status tags.
+  - Interactive Plotly figures feature 7-day rolling averages, gradient area fills, dual-axis rainfall-humidity curves, and Pan-India geospatial scattergeo pins.
+  - City Comparison page includes full tabular records with instant client-side search and UTF-8 CSV data export.
+- **Architectural & Runtime Impact**: Modularizes the presentation layer into separate components, data providers, and page renderers, eliminating monolithic frontend code and enabling complete offline demonstration.
+- **Tests Executed & Results**:
+  - `pytest -v`:
+    - 57 passed in 16.14s (100% pass rate).
+- **User Action Required**: None.
+
+---
+
 ## [0.8.0] - 2026-11-30
 
 ### Phase 7: GitHub Actions CI/CD Quality Gate, Databricks Community Edition Suite & Streamlit Dashboard

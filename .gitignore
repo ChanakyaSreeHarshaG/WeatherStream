@@ -44,10 +44,13 @@ env/
 databricks-token.txt
 dbfs/
 
-# Kafka & Storage Local Run Data
-data/
-data/kafka/
-data/bronze/
+# Kafka & Storage Local Run Data (Root Directory Only)
+/data/
+/data/kafka/
+/data/bronze/
+/data/silver/
+/data/gold/
+/data/postgres/
 data/silver/
 data/gold/
 data/raw/
