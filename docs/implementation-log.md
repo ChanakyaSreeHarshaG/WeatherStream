@@ -51,7 +51,10 @@ Before any code execution, container spinning, or API calls, the user instituted
 
 ### 3. Verification & Validation
 - Validated that local runtime environments exist (Python 3.15.2, Docker 29.9.3, Git 2.56.1).
-- Confirmed that no external network calls were made and no containers or background daemons were initiated.
+- Configured local Git identity `Chanakya Sree Harsha G <ChanakyaSreeHarshaG@users.noreply.github.com>`.
+- Verified OpenAQ API v3 credentials against `https://api.openaq.org/v3/locations?limit=1` with valid response (Location: NMA - Nima).
+- Populated local `.env` configuration file; confirmed strict exclusion via `.gitignore`.
+- Confirmed that no other external services, daemons, or containers were started.
 - Verified directory structure and file linkages.
 
 ### 4. Next Step

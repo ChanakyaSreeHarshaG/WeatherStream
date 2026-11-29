@@ -40,7 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - `git --version`: `git version 2.56.1.windows.1` (Pass)
   - `python --version`: `Python 3.15.2` (Pass)
   - `docker --version`: `Docker version 29.9.3` (Pass, detected but idle per user approval rules)
-  - `git status`: Verified working directory cleanliness.
+  - `openaq v3 auth check`: Tested against `https://api.openaq.org/v3/locations?limit=1` with configured key: HTTP 200 Success (Location: NMA - Nima) (Pass)
+  - `git status`: Verified working directory cleanliness and `.env` exclusion.
 - **User Action Required**:
   - Review `rules.md`, `architecture.md`, and `docs/decisions/0001-project-governance-and-architecture-baseline.md`.
   - Review Phase 1 implementation proposal and provide approval to proceed with external data source configuration.
