@@ -5,6 +5,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.0] - 2026-11-30
+
+### Phase 4: Medallion Lakehouse Silver Layer & Databricks PySpark Architecture
+
+- **Date**: 2026-11-30
+- **Change Description**: Implemented Silver layer transformation engine (`SilverDataCleaner`) with Gate 2 physics validation, Ideal Gas Law unit standardization, and optical baseline drift clamping; authored production-ready Databricks PySpark & Delta Lake notebook (`01_bronze_to_silver_lakehouse.py`) featuring Delta `MERGE INTO` upserts; authored ADR 0004.
+- **Reason for Change**: Fulfill Phase 4 to clean, harmonize, and deduplicate raw Bronze data into enterprise-standard Silver Lakehouse tables across both local Parquet and Databricks Delta Lake engines.
+- **Files Created**:
+  - `src/transformers/__init__.py`
+  - `src/transformers/silver_cleaner.py`
+  - `notebooks/databricks/01_bronze_to_silver_lakehouse.py`
+  - `tests/unit/test_silver_cleaner.py`
+  - `docs/decisions/0004-silver-harmonization-strategy.md`
+- **Files Modified**:
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - Implemented `SilverDataCleaner` with deterministic SHA-256 primary key generation (`observation_id` and `measurement_id`).
+  - Enforced Gate 2 physics constraints: temperature outlier checks (-60°C to +60°C), relative humidity clamping (0.0% to 100.0%), and wind speed standardization from km/h to m/s.
+  - Built molecular weight conversion for atmospheric gases ($O_3, NO_2, SO_2, CO$) using the Ideal Gas Law formula.
+  - Implemented sensor baseline drift calibration for optical particulate matter sensors (clamping minor negative drift between $-5.0$ and $0.0\,\mu g/m^3$ to $0.0$).
+  - Authored Databricks PySpark Delta Lake notebook demonstrating structured streaming/Auto Loader, column unpacking, and Delta Lake ACID `MERGE INTO` statement.
+  - Authored ADR 0004 documenting dual-execution strategy.
+- **Architectural & Runtime Impact**: Establishes the Silver Layer. Raw Bronze records are successfully cleaned, standardized, and persisted as date-partitioned Silver Parquet tables.
+- **Tests Executed & Results**:
+  - `.\.venv\Scripts\pytest.exe -v --cov=src`:
+    - 33 passed in 2.83s (100% pass rate, 80% overall code coverage).
+  - Real data transformation execution: Cleaned live Berlin weather observations from Bronze into Silver Parquet, verified with Polars.
+- **User Action Required**:
+  - Review Phase 5 Databricks Community Edition connection & Gold Layer analytics proposal.
+
+---
+
 ## [0.4.0] - 2026-11-30
 
 ### Phase 3: Apache Kafka (KRaft Mode) Streaming Tier & End-to-End Pipeline

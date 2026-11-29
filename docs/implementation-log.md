@@ -188,3 +188,40 @@ The user approved Phase 3 initialization of Apache Kafka following a comprehensi
 
 ### 4. Next Step
 - Present Phase 4: Medallion Lakehouse Silver Layer Harmonization (standardizing coordinates, calculating dew point / gas law conversions, and deduplication).
+
+---
+
+## Session 5: 2026-11-30 — Silver Layer Harmonization, Physics Validation & Databricks Lakehouse Engineering
+
+### 1. Context & Architectural Discussion
+The user raised an essential architectural question: *"If we clean data locally, why use Databricks?"*
+The user was guided on the two enterprise patterns:
+1. Databricks as the Core Distributed Lakehouse Engine (PySpark & Delta Lake `MERGE INTO`).
+2. Databricks as the Advanced ML & Analytics Tier (MLflow forecasting).
+The user selected the enterprise route to gain maximum industry exposure.
+
+### 2. Engineering Actions Taken
+
+#### A. Silver Transformation Engine (`src/transformers/silver_cleaner.py`)
+- **Action**: Built `SilverDataCleaner` implementing Gate 2 Data Quality validation.
+- **Physics Rules**:
+  - Temperature: Plausibility bounds ($-60^\circ C \le T \le 60^\circ C$).
+  - Relative Humidity: Clamped to $[0.0, 100.0]\%$.
+  - Wind Speed: Converted from $km/h$ to standard $m/s$ ($v_{m/s} = v_{km/h} / 3.6$).
+  - Particulate Calibration: Clamped optical baseline sensor drift ($-5.0 \le val < 0 \to 0.0\,\mu g/m^3$, flagged as `NEGATIVE_BASELINE_CLAMPED`). Severe negative values ($< -5.0$) rejected as sensor hardware malfunction.
+  - Ideal Gas Law: Converted gas pollutants ($O_3, NO_2, SO_2, CO$) from $ppb/ppm$ to $\mu g/m^3$ or $mg/m^3$ using molecular weights and standard molar volume ($24.45\text{ L/mol}$).
+- **Primary Keys**: Deterministic SHA-256 hash generation for idempotent deduplication.
+
+#### B. Databricks PySpark & Delta Lake Notebook (`notebooks/databricks/01_bronze_to_silver_lakehouse.py`)
+- **Action**: Authored production-ready Databricks notebook.
+- **Enterprise Features**: PySpark column unpacking, schema validation, and Delta Lake ACID `MERGE INTO` (upsert on primary key `observation_id`).
+
+#### C. ADR 0004 Authoring
+- Authored `docs/decisions/0004-silver-harmonization-strategy.md` addressing the 8 mandatory architectural questions.
+
+### 3. Verification & Live Transformation
+- **Automated Tests**: `.\.venv\Scripts\pytest.exe -v --cov=src` -> **33 passed in 2.83s (100% pass rate)**.
+- **Live Transformation Execution**: Executed `SilverDataCleaner` on real live Bronze Parquet data from Berlin. Successfully generated Silver Parquet tables under `data/silver/weather_observations/date=2026-11-29/` with 25 validated rows (`-1.1°C`, `4.0 m/s`, `VALID`).
+
+### 4. Next Step
+- Present Phase 5: Gold Layer Analytics & Spatio-Temporal Joins (linking weather with nearest air quality stations and computing the Air Quality Index).
