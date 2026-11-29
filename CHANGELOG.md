@@ -5,6 +5,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.6.0] - 2026-11-30
+
+### Phase 5: Medallion Lakehouse Gold Layer & Spatio-Temporal Analytics
+
+- **Date**: 2026-11-30
+- **Change Description**: Implemented Haversine great-circle spatial nearest-neighbor matching (`SpatialJoiner`), US EPA regulatory Air Quality Index calculation engine (`AQICalculator`), Gold analytical mart generator (`GoldAggregator`), enterprise Databricks PySpark Gold notebook (`02_silver_to_gold_marts.py`), and ADR 0005.
+- **Reason for Change**: Fulfill Phase 5 to deliver business-ready spatio-temporal joins linking meteorology to air quality sensors, compute regulatory health indexes, and land curated Gold analytical marts.
+- **Files Created**:
+  - `src/transformers/spatial_joiner.py`
+  - `src/transformers/aqi_calculator.py`
+  - `src/transformers/gold_aggregator.py`
+  - `notebooks/databricks/02_silver_to_gold_marts.py`
+  - `tests/unit/test_gold_analytics.py`
+  - `docs/decisions/0005-gold-spatiotemporal-mart-strategy.md`
+- **Files Modified**:
+  - `src/transformers/__init__.py`
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - Built `SpatialJoiner` using the Haversine great-circle formula to calculate terrestrial distances and match each air quality station to its closest meteorological station within a 50 km radius.
+  - Built `AQICalculator` implementing official US EPA piecewise linear interpolation for $PM_{2.5}, PM_{10}, O_3, NO_2, SO_2, CO$, determining the composite AQI, dominant pollutant, and health advisory category (`Good`, `Moderate`, `Unhealthy`, `Hazardous`).
+  - Built `GoldAggregator` uniting Silver weather observations and air quality measurements into hourly aggregated rows, saving Snappy-compressed Parquet tables under `data/gold/hourly_mart/`.
+  - Authored Databricks PySpark Gold notebook (`02_silver_to_gold_marts.py`) implementing distributed spatial cross joins, hourly pivoting, and Delta Lake `MERGE INTO`.
+  - Authored ADR 0005 evaluating the Gold layer architecture against all 8 mandated questions.
+- **Architectural & Runtime Impact**: Establishes the Gold Layer. Delivers unified, query-ready environmental health datasets.
+- **Tests Executed & Results**:
+  - `.\.venv\Scripts\pytest.exe -v --cov=src`:
+    - 39 passed in 2.70s (100% pass rate, 83% overall code coverage).
+- **User Action Required**: None.
+
+---
+
 ## [0.5.0] - 2026-11-30
 
 ### Phase 4: Medallion Lakehouse Silver Layer & Databricks PySpark Architecture

@@ -225,3 +225,40 @@ The user selected the enterprise route to gain maximum industry exposure.
 
 ### 4. Next Step
 - Present Phase 5: Gold Layer Analytics & Spatio-Temporal Joins (linking weather with nearest air quality stations and computing the Air Quality Index).
+
+---
+
+## Session 6: 2026-11-30 — Gold Layer Analytics, Spatial Joins & Air Quality Index Modeling
+
+### 1. Context & User Directives
+The user approved proceeding with Phase 5 to implement spatial nearest-neighbor joins, US EPA Air Quality Index modeling, and Gold analytical mart generation.
+
+### 2. Engineering Actions Taken
+
+#### A. Spatial Nearest-Neighbor Matching (`src/transformers/spatial_joiner.py`)
+- **Action**: Built `SpatialJoiner` using the Haversine great-circle formula:
+  $$d = 2R \arcsin\left(\sqrt{\sin^2(\Delta \phi / 2) + \cos(\phi_1)\cos(\phi_2)\sin^2(\Delta \lambda / 2)}\right)$$
+- **Functionality**: Dynamically matches each physical OpenAQ sensor to its nearest meteorological station within a 50 km threshold.
+
+#### B. Regulatory US EPA Air Quality Index Engine (`src/transformers/aqi_calculator.py`)
+- **Action**: Built `AQICalculator` implementing EPA linear interpolation:
+  $$I_p = \frac{I_{Hi} - I_{Lo}}{BP_{Hi} - BP_{Lo}} \times (C_p - BP_{Lo}) + I_{Lo}$$
+- **Features**: Evaluates sub-indices across $PM_{2.5}, PM_{10}, O_3, NO_2, SO_2, CO$, determines the dominant pollutant, overall AQI score, and health advisory tiers.
+
+#### C. Gold Analytical Mart Generator (`src/transformers/gold_aggregator.py`)
+- **Action**: Built `GoldAggregator` uniting Silver weather observations and air quality records into hourly aggregated marts.
+- **Output**: Persists date-partitioned Snappy-compressed Parquet files under `data/gold/hourly_mart/date=YYYY-MM-DD/`.
+
+#### D. Databricks PySpark Gold Notebook (`notebooks/databricks/02_silver_to_gold_marts.py`)
+- **Action**: Authored production-ready Databricks notebook.
+- **Enterprise Features**: Spark cross-joins with Haversine distance, hourly pivoting, window functions, and Delta Lake `MERGE INTO`.
+
+#### E. ADR 0005 Authoring
+- Authored `docs/decisions/0005-gold-spatiotemporal-mart-strategy.md` evaluating the Gold Layer architecture against the 8 required questions.
+
+### 3. Verification & Metrics
+- Automated Unit Tests: `.\.venv\Scripts\pytest.exe -v --cov=src` -> **39 passed in 2.70s (100% pass rate, 83% overall coverage)**.
+- Coverage highlights: `gold_aggregator.py`: 98%, `spatial_joiner.py`: 95%, `aqi_calculator.py`: 82%.
+
+### 4. Next Step
+- Present Phase 6: Relational Serving Tier & PostgreSQL Database Integration (schema migrations, station registry, watermarks, and query endpoints).
