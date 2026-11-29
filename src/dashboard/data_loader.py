@@ -104,6 +104,36 @@ class DashboardDataLoader:
             "mart_records_count": len(mart_records),
         }
 
+    async def fetch_all_dashboard_data(self, limit: int = 100) -> Dict[str, Any]:
+        """Fetch all dashboard telemetry in a single consolidated async call."""
+        stations = await self.fetch_stations()
+        mart_records = await self.fetch_latest_mart_records(limit=limit)
+        watermarks = await self.fetch_watermarks()
+        dlq_records = await self.fetch_dead_letter_records(limit=10)
+
+        latest_record = mart_records[0] if mart_records else None
+        active_station_count = len([s for s in stations if s.get("is_active", True)])
+
+        summary = {
+            "total_stations": len(stations),
+            "active_stations": active_station_count,
+            "latest_record": latest_record,
+            "total_watermarks": len(watermarks),
+            "mart_records_count": len(mart_records),
+        }
+
+        return {
+            "stations": stations,
+            "mart_records": mart_records,
+            "watermarks": watermarks,
+            "dlq_records": dlq_records,
+            "summary": summary,
+        }
+
+    def load_all(self, limit: int = 100) -> Dict[str, Any]:
+        """Consolidated synchronous execution for Streamlit."""
+        return asyncio.run(self.fetch_all_dashboard_data(limit=limit))
+
     def get_dashboard_summary_sync(self) -> Dict[str, Any]:
         """Synchronous wrapper for Streamlit execution."""
         return asyncio.run(self.fetch_dashboard_summary())

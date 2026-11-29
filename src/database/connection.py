@@ -32,7 +32,7 @@ class DatabaseConnectionManager:
 
     async def get_pool(self) -> asyncpg.Pool:
         """Lazily initialize connection pool."""
-        if self._pool is None:
+        if self._pool is None or self._pool._loop.is_closed():
             self._pool = await asyncpg.create_pool(
                 host=self.host,
                 port=self.port,

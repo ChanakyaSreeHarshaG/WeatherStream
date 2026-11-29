@@ -53,12 +53,7 @@ def get_aqi_badge_class(aqi_category: str) -> str:
     return "badge-unhealthy"
 
 
-@st.cache_resource
-def get_loader():
-    return DashboardDataLoader()
-
-
-loader = get_loader()
+loader = DashboardDataLoader()
 
 # Top Header
 st.title("🌤️ WeatherStream Lakehouse Operational Monitor")
@@ -77,10 +72,13 @@ with col_s4:
 
 st.divider()
 
-# Fetch Dashboard Data
-summary = loader.get_dashboard_summary_sync()
-mart_records = loader.get_mart_records_sync(limit=100)
-stations = loader.get_stations_sync()
+# Fetch Dashboard Data in single consolidated call
+data = loader.load_all(limit=100)
+summary = data["summary"]
+mart_records = data["mart_records"]
+stations = data["stations"]
+watermarks = data["watermarks"]
+dlq_records = data["dlq_records"]
 
 # Sidebar Controls
 st.sidebar.header("🕹️ Operational Controls")
@@ -215,3 +213,18 @@ with tab_table:
         st.dataframe(df_display, use_container_width=True)
     else:
         st.info("No mart records currently synchronized.")
+
+    st.markdown("---")
+    col_t1, col_t2 = st.columns(2)
+    with col_t1:
+        st.subheader("⏱️ Ingestion Watermarks (`pipeline_watermarks`)")
+        if watermarks:
+            st.dataframe(pd.DataFrame(watermarks), use_container_width=True)
+        else:
+            st.info("No watermarks recorded.")
+    with col_t2:
+        st.subheader("⚠️ Dead-Letter Queue Quarantine (`pipeline_dead_letter_records`)")
+        if dlq_records:
+            st.dataframe(pd.DataFrame(dlq_records), use_container_width=True)
+        else:
+            st.success("Zero errors quarantined in Dead-Letter Queue.")
