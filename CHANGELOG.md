@@ -5,6 +5,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.9.2] - 2026-11-30
+
+### Phase 8.2: Streamlit Cloud Production Deployment & Master Documentation Overhaul
+
+- **Date**: 2026-11-30
+- **Change Description**: Deployed WeatherStream dashboard to public production on Streamlit Community Cloud at `https://weatherstreamapi.streamlit.app/`; overhauled `README.md` into an enterprise portfolio showcase featuring live status badges, embedded high-resolution Bento-grid architecture diagrams (`weatherstream_architecture.png`), dashboard preview screenshots (`weatherstream_dashboard.png`), Medallion lifecycle explanations, technical trade-offs, and complete quickstart guides; added multi-stage non-root container `Dockerfile`; added comprehensive `docs/DEPLOYMENT_GUIDE.md`; added `docs/EVERYTHING_ABOUT_PROJECT.md` production and interview master guide.
+- **Reason for Change**: Public cloud deployment and project documentation presentation for developer community, recruiters, and engineering reviews.
+- **Files Created**:
+  - `Dockerfile`
+  - `docs/DEPLOYMENT_GUIDE.md`
+  - `docs/EVERYTHING_ABOUT_PROJECT.md`
+  - `docs/assets/weatherstream_architecture.png`
+  - `docs/assets/weatherstream_dashboard.png`
+  - `scripts/generate_social_assets.py`
+- **Files Modified**:
+  - `README.md`
+  - `requirements.txt`
+  - `.streamlit/config.toml`
+  - `src/database/connection.py`
+  - `CHANGELOG.md`
+  - `docs/implementation-log.md`
+- **Files Removed**: None
+- **Important Implementation Details**:
+  - Live public URL: [https://weatherstreamapi.streamlit.app/](https://weatherstreamapi.streamlit.app/)
+  - Multi-stage Docker container runs on non-root `appuser` (UID 10001) with built-in HTTP healthchecks.
+  - Fail-fast asyncpg database connection timeout set to 2.0s for immediate fallback during test runs and offline cloud modes.
+- **Architectural & Runtime Impact**: Enables immediate public web access with zero cloud cost ($0.00) and automatic CI/CD redeployment on Git commits.
+
+---
+
 ## [0.9.1] - 2026-11-30
 
 ### Phase 8.1: Dashboard Performance Optimization & Monthly Aggregation Clean-up

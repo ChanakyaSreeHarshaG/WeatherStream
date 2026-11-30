@@ -41,6 +41,7 @@ class DatabaseConnectionManager:
                 password=self.password,
                 min_size=self.min_size,
                 max_size=self.max_size,
+                timeout=2.0,
             )
         return self._pool
 

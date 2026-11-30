@@ -481,3 +481,39 @@ User identified two operational pain points:
 - Ran full test suite: **58 passed in 16.96s (100% pass rate)**.
 - Verified live rendering at `http://localhost:8501/` via browser inspection at 1440x900.
 
+---
+
+## Session 11: 2026-11-30 — Public Streamlit Cloud Deployment & Master Showcase Overhaul
+
+### 1. Context & User Directive
+The user successfully deployed the dashboard to public production on Streamlit Community Cloud at:
+`https://weatherstreamapi.streamlit.app/`
+The user instructed to overhaul `README.md` to showcase the live production site, embed high-resolution architectural diagrams (`weatherstream_architecture.png`), provide complete system documentation, and push all assets to GitHub.
+
+### 2. Engineering Actions Taken
+
+#### A. Master README Overhaul (`README.md`)
+- Added production badges: Live Demo URL (`weatherstreamapi.streamlit.app`), Medallion Architecture, Python 3.11/3.15, Apache Kafka KRaft, PostgreSQL 16, 58 Automated Tests (100% pass rate), and $0.00 Zero-Cost footprint.
+- Embedded high-resolution dark-themed Bento grid architecture diagram (`docs/assets/weatherstream_architecture.png`).
+- Embedded executive dashboard preview (`docs/assets/weatherstream_dashboard.png`).
+- Authored detailed sections covering:
+  - System Architecture Blueprint & Mermaid dataflow.
+  - Executive Visual Intelligence Dashboard features.
+  - Real-World Data Engineering Problem & Lakehouse Solution.
+  - Technology Stack & Architecture Decision Records (ADRs).
+  - Complete Repository Directory Structure.
+  - Local Quick Start & Zero-Cost Cloud Deployment Guide.
+  - Automated Quality Gates & Testing Framework.
+  - Comprehensive Documentation Directory & Source Attributions.
+
+#### B. Production Containerization & Cloud Deployment
+- **`Dockerfile`**: Multi-stage, non-root user (`appuser` UID 10001) production container with curl healthchecks.
+- **`docs/DEPLOYMENT_GUIDE.md`**: Guide for Streamlit Community Cloud, Hugging Face Spaces, Render, and Google Cloud Run.
+- **`docs/EVERYTHING_ABOUT_PROJECT.md`**: 600+ line master interview, architecture, and technology deep-dive.
+- **`src/database/connection.py`**: Added 2.0s fail-fast connection timeout on `asyncpg.create_pool` to ensure instant fallback to Demo Mode in environments where PostgreSQL is not locally accessible.
+
+### 3. Verification & Git Sync
+- All 58 automated unit, contract, integration, and streaming tests validated.
+- All code, assets, and documentation staged, committed, and pushed to `origin/main`.
+
+
